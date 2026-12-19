@@ -50,23 +50,25 @@ export async function GET(
       itemCatalog
     );
 
-    const scoreboard = metadata.match_info.players.map((p) => {
-      const last = p.stats?.[p.stats.length - 1];
-      return {
-        account_id: p.account_id,
-        hero_id: p.hero_id,
-        team: p.team,
-        kills: p.kills,
-        deaths: p.deaths,
-        assists: p.assists,
-        net_worth: p.net_worth,
-        last_hits: p.last_hits,
-        denies: p.denies,
-        level: p.level,
-        player_damage: last?.player_damage ?? 0,
-        boss_damage: last?.boss_damage ?? 0,
-      };
-    });
+    const scoreboard = metadata.match_info.players
+      .map((p) => {
+        const last = p.stats?.[p.stats.length - 1];
+        return {
+          account_id: p.account_id,
+          hero_id: p.hero_id,
+          team: p.team,
+          kills: p.kills,
+          deaths: p.deaths,
+          assists: p.assists,
+          net_worth: p.net_worth,
+          last_hits: p.last_hits,
+          denies: p.denies,
+          level: p.level,
+          player_damage: last?.player_damage ?? 0,
+          boss_damage: last?.boss_damage ?? 0,
+        };
+      })
+      .sort((a, b) => a.team - b.team || b.net_worth - a.net_worth);
 
     return NextResponse.json({
       matchId,

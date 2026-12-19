@@ -208,14 +208,29 @@ export async function fetchItemStats(
 
 export async function fetchHeroBuilds(
   heroId: number,
-  limit = 8
+  limit = 6
 ): Promise<HeroBuildEntry[]> {
   const res = await fetch(
-    `${API_BASE}/v1/builds?hero_id=${heroId}&limit=${limit}&sort_by=favorites`,
+    `${API_BASE}/v1/builds?hero_id=${heroId}&limit=${Math.max(limit * 5, 30)}&sort_by=favorites`,
     { next: { revalidate: 3600 } }
   );
   if (!res.ok) return [];
-  return res.json();
+  const raw = (await res.json()) as HeroBuildEntry[];
+  const seen = new Map<number, HeroBuildEntry>();
+  for (const entry of raw) {
+    const id = entry.hero_build?.hero_build_id;
+    if (!id) continue;
+    const prev = seen.get(id);
+    if (
+      !prev ||
+      (entry.num_favorites ?? 0) > (prev.num_favorites ?? 0)
+    ) {
+      seen.set(id, entry);
+    }
+  }
+  return Array.from(seen.values())
+    .sort((a, b) => (b.num_favorites ?? 0) - (a.num_favorites ?? 0))
+    .slice(0, limit);
 }
 
 export async function fetchPlayerMatchHistory(
