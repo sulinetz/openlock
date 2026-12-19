@@ -5,11 +5,12 @@ import { useMemo, useState } from "react";
 import { GitMerge, ShieldAlert, Sparkles } from "lucide-react";
 import type { HeroSynergyRow } from "@/lib/deadlock-api";
 import { getAllHeroes, getHero } from "@/lib/heroes";
+import { explainHeroSynergy } from "@/lib/hero-synergy-explainer";
 import { useApp } from "@/lib/app-context";
 import { HeroAvatar } from "./HeroAvatar";
 
 export function SynergiesView({ synergies }: { synergies: HeroSynergyRow[] }) {
-  const { t } = useApp();
+  const { lang, t } = useApp();
   const heroes = useMemo(() => getAllHeroes(), []);
   const [selectedHeroId, setSelectedHeroId] = useState<number>(13); // Haze default
 
@@ -75,8 +76,8 @@ export function SynergiesView({ synergies }: { synergies: HeroSynergyRow[] }) {
         </h1>
         <p className="text-sm text-stone-400 mt-1">
           {t(
-            "Выбери своего героя или героя друга — покажем лучшие связки с максимальным винрейтом на ранге Oracle+.",
-            "Pick your hero or your duo partner's hero to see the highest-winrate combos in Oracle+."
+            "Выбери своего героя или героя друга — покажем лучшие связки с максимальным винрейтом на ранге Oracle+ и объясним, за счёт каких скиллов работает комбо.",
+            "Pick your hero or your duo partner's hero to see the highest-winrate Oracle+ combos and exactly how their abilities chain together."
           )}
         </p>
       </div>
@@ -108,38 +109,57 @@ export function SynergiesView({ synergies }: { synergies: HeroSynergyRow[] }) {
       </div>
 
       {/* Best & Worst Partners for Selected Hero */}
-      <div className="grid md:grid-cols-2 gap-4">
+      <div className="grid lg:grid-cols-2 gap-4">
         <div className="card p-5 space-y-3">
           <h2 className="font-bold text-sm text-emerald-300 flex items-center gap-2">
             <Sparkles className="h-4 w-4" />
             {t(
-              `Лучшие напарники для ${selectedHero.name}`,
-              `Best Duo Partners for ${selectedHero.name}`
+              `Лучшие напарники для ${selectedHero.name} — почему работает комбо`,
+              `Best Duo Partners for ${selectedHero.name} — Why It Works`
             )}
           </h2>
-          <div className="space-y-2">
-            {bestPartners.map((p) => (
-              <Link
-                key={p.partnerId}
-                href={`/builds/${p.partnerId}`}
-                className="flex items-center justify-between rounded-lg bg-[#12100e] border border-[#2a241d] hover:border-emerald-500/40 px-3 py-2 text-xs transition-colors"
-              >
-                <div className="flex items-center gap-2.5">
-                  <HeroAvatar heroId={selectedHeroId} size="sm" />
-                  <span className="text-stone-500">+</span>
-                  <HeroAvatar heroId={p.partnerId} size="sm" />
-                  <span className="font-semibold text-stone-100">
-                    {p.partner.name}
-                  </span>
+          <div className="space-y-2.5">
+            {bestPartners.map((p) => {
+              const exp = explainHeroSynergy(selectedHeroId, p.partnerId, true);
+              return (
+                <div
+                  key={p.partnerId}
+                  className="rounded-xl bg-[#12100e] border border-[#2a241d] hover:border-emerald-500/40 p-3.5 space-y-2 transition-colors"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <Link
+                      href={`/builds/${p.partnerId}`}
+                      className="flex items-center gap-2 group min-w-0"
+                    >
+                      <HeroAvatar heroId={selectedHeroId} size="sm" />
+                      <span className="text-stone-500">+</span>
+                      <HeroAvatar heroId={p.partnerId} size="sm" />
+                      <span className="font-bold text-xs sm:text-sm text-stone-100 group-hover:text-amber-300 truncate">
+                        {p.partner.name}
+                      </span>
+                    </Link>
+
+                    <div className="flex items-center gap-2 shrink-0">
+                      <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                        {lang === "ru" ? exp.tagRu : exp.tagEn}
+                      </span>
+                      <div className="text-right text-xs">
+                        <span className="font-bold text-emerald-400">
+                          {p.wr.toFixed(1)}% WR
+                        </span>
+                        <span className="text-stone-500 ml-1">
+                          ({p.matches})
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <p className="text-xs text-stone-300 leading-relaxed pl-2 border-l-2 border-emerald-500/40">
+                    {lang === "ru" ? exp.reasonRu : exp.reasonEn}
+                  </p>
                 </div>
-                <div className="text-right">
-                  <span className="font-bold text-emerald-400">
-                    {p.wr.toFixed(1)}% WR
-                  </span>
-                  <span className="text-stone-500 ml-2">({p.matches})</span>
-                </div>
-              </Link>
-            ))}
+              );
+            })}
           </div>
         </div>
 
@@ -147,69 +167,101 @@ export function SynergiesView({ synergies }: { synergies: HeroSynergyRow[] }) {
           <h2 className="font-bold text-sm text-red-400 flex items-center gap-2">
             <ShieldAlert className="h-4 w-4" />
             {t(
-              `Слабая синергия с ${selectedHero.name}`,
-              `Lowest Winrate Combos with ${selectedHero.name}`
+              `Слабая синергия с ${selectedHero.name} — в чём проблема связки`,
+              `Weak Combos with ${selectedHero.name} — Why It Struggles`
             )}
           </h2>
-          <div className="space-y-2">
-            {worstPartners.map((p) => (
-              <Link
-                key={p.partnerId}
-                href={`/builds/${p.partnerId}`}
-                className="flex items-center justify-between rounded-lg bg-[#12100e] border border-[#2a241d] hover:border-red-500/40 px-3 py-2 text-xs transition-colors"
-              >
-                <div className="flex items-center gap-2.5">
-                  <HeroAvatar heroId={selectedHeroId} size="sm" />
-                  <span className="text-stone-500">+</span>
-                  <HeroAvatar heroId={p.partnerId} size="sm" />
-                  <span className="font-semibold text-stone-100">
-                    {p.partner.name}
-                  </span>
+          <div className="space-y-2.5">
+            {worstPartners.map((p) => {
+              const exp = explainHeroSynergy(
+                selectedHeroId,
+                p.partnerId,
+                false
+              );
+              return (
+                <div
+                  key={p.partnerId}
+                  className="rounded-xl bg-[#12100e] border border-[#2a241d] hover:border-red-500/40 p-3.5 space-y-2 transition-colors"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <Link
+                      href={`/builds/${p.partnerId}`}
+                      className="flex items-center gap-2 group min-w-0"
+                    >
+                      <HeroAvatar heroId={selectedHeroId} size="sm" />
+                      <span className="text-stone-500">+</span>
+                      <HeroAvatar heroId={p.partnerId} size="sm" />
+                      <span className="font-bold text-xs sm:text-sm text-stone-100 group-hover:text-amber-300 truncate">
+                        {p.partner.name}
+                      </span>
+                    </Link>
+
+                    <div className="flex items-center gap-2 shrink-0">
+                      <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-red-500/15 text-red-300 border border-red-500/30">
+                        {lang === "ru" ? exp.tagRu : exp.tagEn}
+                      </span>
+                      <div className="text-right text-xs">
+                        <span className="font-bold text-red-400">
+                          {p.wr.toFixed(1)}% WR
+                        </span>
+                        <span className="text-stone-500 ml-1">
+                          ({p.matches})
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <p className="text-xs text-stone-300 leading-relaxed pl-2 border-l-2 border-red-500/40">
+                    {lang === "ru" ? exp.reasonRu : exp.reasonEn}
+                  </p>
                 </div>
-                <div className="text-right">
-                  <span className="font-bold text-red-400">
-                    {p.wr.toFixed(1)}% WR
-                  </span>
-                  <span className="text-stone-500 ml-2">({p.matches})</span>
-                </div>
-              </Link>
-            ))}
+              );
+            })}
           </div>
         </div>
       </div>
 
-      {/* Global Top Duos */}
+      {/* Global Top Duos with Explanations */}
       <section className="space-y-3">
         <h2 className="text-lg font-bold text-stone-100">
           {t("Топ-12 сильнейших дуо меты (Oracle+)", "Top 12 Meta Duo Combos (Oracle+)")}
         </h2>
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
+        <div className="grid md:grid-cols-2 gap-3">
           {globalTopDuos.map((d, idx) => {
             const hero1 = getHero(d.h1);
             const hero2 = getHero(d.h2);
+            const exp = explainHeroSynergy(d.h1, d.h2, true);
             return (
               <div
                 key={`${d.h1}-${d.h2}`}
-                className="card p-4 flex items-center justify-between gap-3"
+                className="card p-4 space-y-2.5 flex flex-col justify-between"
               >
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <span className="text-xs font-mono text-stone-500">
-                    #{idx + 1}
-                  </span>
-                  <HeroAvatar heroId={d.h1} size="sm" />
-                  <HeroAvatar heroId={d.h2} size="sm" />
-                  <div className="min-w-0">
-                    <div className="text-xs font-bold text-stone-100 truncate">
-                      {hero1.name} + {hero2.name}
-                    </div>
-                    <div className="text-[11px] text-stone-500">
-                      {d.matches.toLocaleString("en-US")} matches
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <span className="text-xs font-mono text-stone-500">
+                      #{idx + 1}
+                    </span>
+                    <HeroAvatar heroId={d.h1} size="sm" />
+                    <HeroAvatar heroId={d.h2} size="sm" />
+                    <div className="min-w-0">
+                      <div className="text-xs sm:text-sm font-bold text-stone-100 truncate">
+                        {hero1.name} + {hero2.name}
+                      </div>
+                      <div className="text-[11px] text-amber-300 font-medium">
+                        {lang === "ru" ? exp.tagRu : exp.tagEn} ·{" "}
+                        <span className="text-stone-500">
+                          {d.matches.toLocaleString("en-US")} игр
+                        </span>
+                      </div>
                     </div>
                   </div>
+                  <span className="text-sm font-bold text-emerald-400 shrink-0">
+                    {d.wr.toFixed(1)}%
+                  </span>
                 </div>
-                <span className="text-sm font-bold text-emerald-400 shrink-0">
-                  {d.wr.toFixed(1)}%
-                </span>
+                <p className="text-xs text-stone-400 leading-relaxed border-t border-[#2a241d] pt-2">
+                  {lang === "ru" ? exp.reasonRu : exp.reasonEn}
+                </p>
               </div>
             );
           })}
