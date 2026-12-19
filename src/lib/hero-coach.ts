@@ -66,7 +66,7 @@ export function evaluateHeroMastery(
   // 1. Souls / min
   const spmDiff = ((pSpm - oracleSpm) / Math.max(oracleSpm, 1)) * 100;
   const spmLight: TrafficLight =
-    spmDiff >= -8 ? "green" : spmDiff >= -20 ? "yellow" : "red";
+    spmDiff >= -3 ? "green" : spmDiff >= -14 ? "yellow" : "red";
   metrics.push({
     id: "souls",
     labelRu: "Фарм душ в минуту",
@@ -78,7 +78,7 @@ export function evaluateHeroMastery(
     adviceRu:
       spmLight === "green"
         ? `Твой темп фарма на ${hero.name} соответствует уровню Oracle+.`
-        : `Ты отстаёшь на ${Math.abs(Math.round(spmDiff))}% по душам/мин на ${hero.name} — зачищай нейтральные кемпы и коробки при каждой смене линии после 8-й минуты.`,
+        : `Отставание ${Math.abs(Math.round(spmDiff))}% по душам/мин на ${hero.name} — зачищай нейтральные кемпы и коробки при каждой смене линии после 8-й минуты.`,
     adviceEn:
       spmLight === "green"
         ? `Your soul farming pace on ${hero.name} matches Oracle+ benchmarks.`
@@ -88,7 +88,7 @@ export function evaluateHeroMastery(
   // 2. Hero Damage / min
   const dpmDiff = ((pDpm - oracleDpm) / Math.max(oracleDpm, 1)) * 100;
   const dpmLight: TrafficLight =
-    dpmDiff >= -10 ? "green" : dpmDiff >= -25 ? "yellow" : "red";
+    dpmDiff >= -4 ? "green" : dpmDiff >= -18 ? "yellow" : "red";
   metrics.push({
     id: "damage",
     labelRu: "Урон по героям / мин",
@@ -113,7 +113,7 @@ export function evaluateHeroMastery(
       Math.max(oracleDeathsPerMatch, 1)) *
     100;
   const deathLight: TrafficLight =
-    deathBetterPct >= -8 ? "green" : deathBetterPct >= -28 ? "yellow" : "red";
+    deathBetterPct >= -2 ? "green" : deathBetterPct >= -18 ? "yellow" : "red";
   metrics.push({
     id: "deaths",
     labelRu: "Смертей за матч",
@@ -125,7 +125,7 @@ export function evaluateHeroMastery(
     adviceRu:
       deathLight === "green"
         ? `Грамотная позиционка и выживаемость на ${hero.name}.`
-        : `Слишком много смертей (${pDeathsPerMatch.toFixed(1)} при норме ${oracleDeathsPerMatch.toFixed(1)} на ${hero.name}). Сохраняй эскейп/стамину и раньше бери защитный слот по пику врага.`,
+        : `Лишние смерти (${pDeathsPerMatch.toFixed(1)} при норме ${oracleDeathsPerMatch.toFixed(1)} на ${hero.name}). Сохраняй эскейп/стамину и раньше бери защитный слот по пику врага.`,
     adviceEn:
       deathLight === "green"
         ? `Disciplined positioning and survivability on ${hero.name}.`
@@ -135,7 +135,7 @@ export function evaluateHeroMastery(
   // 4. Last Hits / min
   const lhDiff = ((pLhpm - oracleLhpm) / Math.max(oracleLhpm, 1)) * 100;
   const lhLight: TrafficLight =
-    lhDiff >= -10 ? "green" : lhDiff >= -24 ? "yellow" : "red";
+    lhDiff >= -4 ? "green" : lhDiff >= -18 ? "yellow" : "red";
   metrics.push({
     id: "lasthits",
     labelRu: "Добивание крипов / мин",
@@ -159,7 +159,7 @@ export function evaluateHeroMastery(
     ((pBossPerMatch - oracleBossPerMatch) / Math.max(oracleBossPerMatch, 1)) *
     100;
   const objLight: TrafficLight =
-    objDiff >= -20 ? "green" : objDiff >= -45 ? "yellow" : "red";
+    objDiff >= -8 ? "green" : objDiff >= -28 ? "yellow" : "red";
   metrics.push({
     id: "objectives",
     labelRu: "Урон по объектам / матч",
@@ -171,16 +171,16 @@ export function evaluateHeroMastery(
     adviceRu:
       objLight === "green"
         ? `Ты отлично конвертируешь фраги на ${hero.name} в снос Guardian и Walker.`
-        : `Мало урона по строениям (${Math.round(pBossPerMatch).toLocaleString("en-US")} vs ${Math.round(oracleBossPerMatch).toLocaleString("en-US")}). После каждого выигранного файта пушь ближайший Walker вместо отхода в лес.`,
+        : `Урон по строениям ниже эталона на ${Math.abs(Math.round(objDiff))}% (${Math.round(pBossPerMatch).toLocaleString("en-US")} vs ${Math.round(oracleBossPerMatch).toLocaleString("en-US")}). Чтобы поднять винрейт, после каждого выигранного файта сразу пушь ближайший Walker / Mid-Boss!`,
     adviceEn:
       objLight === "green"
         ? `Great objective conversion on ${hero.name}.`
-        : `Low objective damage (${Math.round(pBossPerMatch).toLocaleString("en-US")} vs ${Math.round(oracleBossPerMatch).toLocaleString("en-US")}). Push Walkers immediately after won fights instead of resetting to jungle.`,
+        : `Objective damage is ${Math.abs(Math.round(objDiff))}% below Oracle+ (${Math.round(pBossPerMatch).toLocaleString("en-US")} vs ${Math.round(oracleBossPerMatch).toLocaleString("en-US")}). Convert won fights directly into Walkers & Mid-Boss to boost winrate!`,
   });
 
   const greenCount = metrics.filter((m) => m.light === "green").length;
   const yellowCount = metrics.filter((m) => m.light === "yellow").length;
-  const wrBonus = pWr >= 55 ? 8 : pWr >= 50 ? 3 : -4;
+  const wrBonus = pWr >= 54 ? 6 : pWr >= 50 ? 2 : pWr < 47 ? -8 : -3;
   const score = Math.min(
     100,
     Math.max(
