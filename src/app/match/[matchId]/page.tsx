@@ -17,6 +17,7 @@ import { useApp } from "@/lib/app-context";
 import type { MatchAnalysisResult, TrafficLight } from "@/lib/coach-engine";
 import { getHero } from "@/lib/heroes";
 import { HeroAvatar } from "@/components/HeroAvatar";
+import { ItemIcon } from "@/components/ItemIcon";
 
 interface ScoreboardRow {
   account_id: number;
@@ -207,11 +208,21 @@ function MatchDetailContent() {
             <AlertTriangle className="h-4 w-4" />
             {t("Главная ошибка матча", "Main Mistake of the Match")}
           </div>
-          <h2 className="text-xl font-bold text-stone-100">
-            {lang === "ru"
-              ? analysis.mainMistake.titleRu
-              : analysis.mainMistake.titleEn}
-          </h2>
+          <div className="flex items-center gap-3.5">
+            {analysis.mainMistake.itemImage && (
+              <ItemIcon
+                name={analysis.mainMistake.titleEn}
+                image={analysis.mainMistake.itemImage}
+                slot={analysis.mainMistake.itemSlot}
+                size="lg"
+              />
+            )}
+            <h2 className="text-xl font-bold text-stone-100">
+              {lang === "ru"
+                ? analysis.mainMistake.titleRu
+                : analysis.mainMistake.titleEn}
+            </h2>
+          </div>
           <p className="text-sm text-stone-300 leading-relaxed">
             {lang === "ru"
               ? analysis.mainMistake.summaryRu
@@ -244,6 +255,40 @@ function MatchDetailContent() {
             </div>
           </div>
         </div>
+      )}
+
+      {/* Purchased Items Strip */}
+      {analysis.purchasedItems && analysis.purchasedItems.length > 0 && (
+        <section className="card p-5 space-y-3">
+          <h2 className="text-sm font-bold text-stone-100">
+            {t("Порядок закупки в матче", "Match Item Purchase Order")}
+          </h2>
+          <div className="flex flex-wrap gap-2.5">
+            {analysis.purchasedItems.map((it, idx) => (
+              <div
+                key={`${it.itemId}-${idx}`}
+                className={`flex items-center gap-2 rounded-lg bg-[#12100e] border border-[#2c261f] px-2.5 py-1.5 ${
+                  it.sold ? "opacity-55" : ""
+                }`}
+              >
+                <ItemIcon
+                  name={it.name}
+                  image={it.image}
+                  slot={it.slot}
+                  size="sm"
+                />
+                <div className="leading-tight">
+                  <div className="text-xs font-semibold text-stone-100">
+                    {it.name}
+                  </div>
+                  <div className="text-[10px] text-amber-300 font-mono">
+                    {it.minute}m {it.sold ? "· sold" : ""}
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
       )}
 
       {/* Traffic-Light Breakdown («Светофор») */}

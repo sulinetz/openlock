@@ -1,10 +1,11 @@
-import type {
-  HeroStatRow,
-  ItemStatRow,
-  MatchMetadataPlayer,
-  MatchMetadataResponse,
-  PlayerMatchSummary,
-  UpgradeItemAsset,
+import {
+  getItemImageUrl,
+  type HeroStatRow,
+  type ItemStatRow,
+  type MatchMetadataPlayer,
+  type MatchMetadataResponse,
+  type PlayerMatchSummary,
+  type UpgradeItemAsset,
 } from "./deadlock-api";
 import { getHero } from "./heroes";
 
@@ -23,6 +24,17 @@ export interface CoachingFinding {
   impactScore: number; // higher = more critical mistake
   drillRu: string;
   drillEn: string;
+  itemImage?: string;
+  itemSlot?: string;
+}
+
+export interface PurchasedItemView {
+  itemId: number;
+  name: string;
+  image: string;
+  slot: string;
+  minute: number;
+  sold: boolean;
 }
 
 export interface MatchAnalysisResult {
@@ -34,6 +46,7 @@ export interface MatchAnalysisResult {
   overallScore: number; // 0..100
   mainMistake: CoachingFinding | null;
   findings: CoachingFinding[];
+  purchasedItems: PurchasedItemView[];
   timeline: Array<{
     minute: number;
     netWorth: number;
@@ -315,7 +328,8 @@ export function analyzeMatch(
 
     if (worstItemId > 0) {
       const delayMin = Math.round(worstDelaySec / 60);
-      const itemName = itemCatalog[worstItemId]?.name || `Item #${worstItemId}`;
+      const itemMeta = itemCatalog[worstItemId];
+      const itemName = itemMeta?.name || `Item #${worstItemId}`;
       const itemLight: TrafficLight =
         delayMin <= 3 ? "green" : delayMin <= 7 ? "yellow" : "red";
       findings.push({
@@ -345,6 +359,8 @@ export function analyzeMatch(
           "Не тратьте души на лишние промежуточные слоты — добирайте первый ключевой предмет строго по таймингу.",
         drillEn:
           "Avoid over-buying filler items — prioritize hitting your first core spike on time.",
+        itemImage: getItemImageUrl(itemMeta),
+        itemSlot: itemMeta?.item_slot_type || "upgrade",
       });
     }
   }
@@ -375,6 +391,21 @@ export function analyzeMatch(
     Math.max(player.deaths, 1)
   ).toFixed(2);
 
+  const purchasedItems: PurchasedItemView[] = (player.items ?? [])
+    .filter((p) => Boolean(itemCatalog[p.item_id]))
+    .sort((a, b) => a.game_time_s - b.game_time_s)
+    .map((p) => {
+      const meta = itemCatalog[p.item_id];
+      return {
+        itemId: p.item_id,
+        name: meta.name,
+        image: getItemImageUrl(meta),
+        slot: meta.item_slot_type || "upgrade",
+        minute: Math.round(p.game_time_s / 60),
+        sold: (p.sold_time_s ?? 0) > 0,
+      };
+    });
+
   return {
     matchId: match_info.match_id ?? 0,
     durationSec,
@@ -384,6 +415,7 @@ export function analyzeMatch(
     overallScore,
     mainMistake,
     findings,
+    purchasedItems,
     timeline,
     deaths: deathsList,
     metrics: {

@@ -6,9 +6,11 @@ import {
   fetchHeroStats,
   fetchItemStats,
   fetchUpgradeItems,
+  getItemImageUrl,
 } from "@/lib/deadlock-api";
 import { getHero } from "@/lib/heroes";
 import { HeroAvatar } from "@/components/HeroAvatar";
+import { ItemIcon } from "@/components/ItemIcon";
 import { CopyBuildIdButton } from "@/components/CopyBuildIdButton";
 
 const SLOT_STYLE: Record<string, string> = {
@@ -190,18 +192,36 @@ export default async function HeroBuildDetailPage({
           <div className="grid md:grid-cols-2 gap-4">
             {builds.map((entry) => {
               const b = entry.hero_build;
+              const buildItems = (b.details?.mod_categories ?? [])
+                .flatMap((c) => c.mods ?? [])
+                .map((m) => itemCatalog[m.ability_id])
+                .filter(Boolean)
+                .slice(0, 10);
               return (
                 <div
                   key={b.hero_build_id}
                   className="card p-5 flex flex-col justify-between gap-4"
                 >
-                  <div className="space-y-2">
+                  <div className="space-y-3">
                     <div className="flex items-start justify-between gap-3">
                       <h3 className="font-bold text-stone-100 text-base">
                         {b.name || `Build #${b.hero_build_id}`}
                       </h3>
                       <CopyBuildIdButton buildId={b.hero_build_id} />
                     </div>
+                    {buildItems.length > 0 && (
+                      <div className="flex flex-wrap gap-1.5">
+                        {buildItems.map((it, idx) => (
+                          <ItemIcon
+                            key={`${b.hero_build_id}-${it.id}-${idx}`}
+                            name={it.name}
+                            image={getItemImageUrl(it)}
+                            slot={it.item_slot_type}
+                            size="sm"
+                          />
+                        ))}
+                      </div>
+                    )}
                     {b.description && (
                       <p className="text-xs text-stone-400 line-clamp-3 whitespace-pre-line">
                         {b.description}
@@ -261,7 +281,15 @@ export default async function HeroBuildDetailPage({
                 return (
                   <tr key={item.item_id} className="hover:bg-white/[0.03]">
                     <td className="py-3 px-4 font-semibold text-stone-100">
-                      {meta?.name || `Item #${item.item_id}`}
+                      <div className="flex items-center gap-3">
+                        <ItemIcon
+                          name={meta?.name || `Item #${item.item_id}`}
+                          image={getItemImageUrl(meta)}
+                          slot={slot}
+                          size="sm"
+                        />
+                        <span>{meta?.name || `Item #${item.item_id}`}</span>
+                      </div>
                     </td>
                     <td className="py-3 px-4">
                       <span

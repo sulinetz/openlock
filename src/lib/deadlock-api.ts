@@ -274,6 +274,21 @@ export interface UpgradeItemAsset {
   item_slot_type?: "weapon" | "vitality" | "spirit" | string;
   item_tier?: number;
   cost?: number;
+  image?: string;
+  image_webp?: string;
+  shop_image?: string;
+  shop_image_webp?: string;
+}
+
+export function getItemImageUrl(item?: UpgradeItemAsset): string {
+  if (!item) return "";
+  return (
+    item.shop_image_webp ||
+    item.image_webp ||
+    item.shop_image ||
+    item.image ||
+    ""
+  );
 }
 
 export async function fetchUpgradeItems(): Promise<Record<number, UpgradeItemAsset>> {
