@@ -4,6 +4,7 @@
 
 **Персональный AI-тренер, разбор матчей, билды, тир-лист и 2D-карта смертей для Valve Deadlock — полностью бесплатно, без подписок и дневных лимитов.**
 
+[![Live Demo](https://img.shields.io/badge/Live_Demo-openlock--five.vercel.app-F59E0B?style=for-the-badge&logo=vercel&logoColor=black)](https://openlock-five.vercel.app/)
 [![Next.js](https://img.shields.io/badge/Next.js-16-black?style=for-the-badge&logo=next.js)](https://nextjs.org/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
