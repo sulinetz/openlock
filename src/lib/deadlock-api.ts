@@ -566,5 +566,37 @@ export async function fetchActiveMatches(): Promise<ActiveMatchRow[]> {
   }
 }
 
+export interface HeroAbilityAsset {
+  id: number;
+  name: string;
+  class_name: string;
+  ability_type?: "signature" | "ultimate" | "melee" | "innate" | string;
+  image?: string;
+  image_webp?: string;
+  description?: {
+    desc?: string;
+    quip?: string;
+  };
+}
+
+export async function fetchHeroAbilities(
+  heroId: number
+): Promise<HeroAbilityAsset[]> {
+  try {
+    const res = await fetch(
+      `${API_BASE}/v1/assets/items/by-hero-id/${heroId}`,
+      { next: { revalidate: 86400 } }
+    );
+    if (!res.ok) return [];
+    const list = (await res.json()) as HeroAbilityAsset[];
+    if (!Array.isArray(list)) return [];
+    return list.filter(
+      (a) => a.ability_type === "signature" || a.ability_type === "ultimate"
+    );
+  } catch {
+    return [];
+  }
+}
+
 // Well-known public Deadlock account with rich stored match history for 1-click Demo
 export const DEMO_ACCOUNT_ID = 29436163;
