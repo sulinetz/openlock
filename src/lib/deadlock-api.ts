@@ -291,12 +291,19 @@ export function getItemImageUrl(item?: UpgradeItemAsset): string {
   );
 }
 
+let cachedUpgradeItems: Record<number, UpgradeItemAsset> | null = null;
+let cachedUpgradeItemsAt = 0;
+
 export async function fetchUpgradeItems(): Promise<Record<number, UpgradeItemAsset>> {
+  const now = Date.now();
+  if (cachedUpgradeItems && now - cachedUpgradeItemsAt < 1000 * 60 * 60 * 6) {
+    return cachedUpgradeItems;
+  }
   try {
     const res = await fetch(`${API_BASE}/v1/assets/items/by-type/upgrade`, {
-      next: { revalidate: 86400 },
+      cache: "no-store",
     });
-    if (!res.ok) return {};
+    if (!res.ok) return cachedUpgradeItems ?? {};
     const list = (await res.json()) as UpgradeItemAsset[];
     const map: Record<number, UpgradeItemAsset> = {};
     for (const item of list) {
@@ -304,9 +311,11 @@ export async function fetchUpgradeItems(): Promise<Record<number, UpgradeItemAss
         map[item.id] = item;
       }
     }
+    cachedUpgradeItems = map;
+    cachedUpgradeItemsAt = now;
     return map;
   } catch {
-    return {};
+    return cachedUpgradeItems ?? {};
   }
 }
 

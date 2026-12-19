@@ -121,6 +121,7 @@ export async function GET(
 
           <div
             style={{
+              display: "flex",
               padding: "10px 22px",
               borderRadius: "999px",
               background: won ? "rgba(16,185,129,0.2)" : "rgba(239,68,68,0.2)",
@@ -129,7 +130,7 @@ export async function GET(
               fontWeight: 800,
             }}
           >
-            {won ? "VICTORY" : "DEFEAT"} · {durationMin}m · #{matchId}
+            {`${won ? "VICTORY" : "DEFEAT"} · ${durationMin}m · #${matchId}`}
           </div>
         </div>
 
@@ -149,7 +150,7 @@ export async function GET(
               {heroName}
             </span>
             <div style={{ display: "flex", gap: "28px", fontSize: "26px", color: "#fbbf24" }}>
-              <span>KDA: {kdaText}</span>
+              <span>{`KDA: ${kdaText}`}</span>
               <span>·</span>
               <span>{spmText}</span>
             </div>
@@ -189,7 +190,7 @@ export async function GET(
           }}
         >
           <span style={{ fontSize: "22px", fontWeight: 700, color: "#fde68a" }}>
-            Key Finding: {mistakeText}
+            {`Key Finding: ${mistakeText}`}
           </span>
           <span style={{ fontSize: "18px", color: "#a69c8e" }}>
             openlock-five.vercel.app

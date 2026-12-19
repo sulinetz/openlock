@@ -88,10 +88,10 @@ function MatchDetailContent() {
   const [copiedLink, setCopiedLink] = useState(false);
 
   const shareMatch = () => {
-    if (typeof window !== "undefined") {
+    setCopiedLink(true);
+    setTimeout(() => setCopiedLink(false), 2000);
+    if (typeof window !== "undefined" && navigator.clipboard) {
       navigator.clipboard.writeText(window.location.href).catch(() => {});
-      setCopiedLink(true);
-      setTimeout(() => setCopiedLink(false), 2000);
     }
   };
 
