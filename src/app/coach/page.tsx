@@ -5,10 +5,16 @@ import { useEffect, useState } from "react";
 import { ArrowRight, CheckCircle2, Loader2, Sparkles, Target } from "lucide-react";
 import { useApp } from "@/lib/app-context";
 import type { CoachGoal } from "@/lib/coach-engine";
+import type { HeroStatRow, PlayerHeroStatRow } from "@/lib/deadlock-api";
+import { evaluateHeroMastery } from "@/lib/hero-coach";
+import { getHero } from "@/lib/heroes";
+import { HeroAvatar } from "@/components/HeroAvatar";
 
 export default function CoachPage() {
   const { lang, t, activeAccountId } = useApp();
   const [goals, setGoals] = useState<CoachGoal[]>([]);
+  const [heroStats, setHeroStats] = useState<PlayerHeroStatRow[]>([]);
+  const [benchmarks, setBenchmarks] = useState<HeroStatRow[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -17,7 +23,12 @@ export default function CoachPage() {
     fetch(`/api/player/${activeAccountId}`)
       .then((r) => r.json())
       .then((d) => {
-        if (!cancelled && Array.isArray(d.goals)) setGoals(d.goals);
+        if (!cancelled) {
+          if (Array.isArray(d.goals)) setGoals(d.goals);
+          if (Array.isArray(d.heroStats)) setHeroStats(d.heroStats);
+          if (Array.isArray(d.oracleBenchmarks))
+            setBenchmarks(d.oracleBenchmarks);
+        }
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -146,6 +157,68 @@ export default function CoachPage() {
             );
           })}
         </div>
+      )}
+
+      {/* Per-Hero Personal Coach Grid */}
+      {heroStats.length > 0 && (
+        <section className="space-y-3 pt-4">
+          <div>
+            <h2 className="text-xl font-bold text-stone-100">
+              {t(
+                "Персональный тренер по каждому твоему герою",
+                "Hero-Specific Personal Coach"
+              )}
+            </h2>
+            <p className="text-xs text-stone-400 mt-0.5">
+              {t(
+                "Нажми на героя, чтобы увидеть конкретные точки роста (фарм, урон, выживаемость, пуш) относительно игроков Oracle+",
+                "Click any hero to see your exact growth areas vs Oracle+ players"
+              )}
+            </p>
+          </div>
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            {heroStats.slice(0, 12).map((hs) => {
+              const hero = getHero(hs.hero_id);
+              const bench = benchmarks.find((b) => b.hero_id === hs.hero_id);
+              const rep = evaluateHeroMastery(hs, bench, hs.hero_id);
+              return (
+                <Link
+                  key={hs.hero_id}
+                  href={`/coach/${hs.hero_id}`}
+                  className="card card-hover p-4 flex flex-col justify-between gap-3"
+                >
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <HeroAvatar heroId={hs.hero_id} size="md" />
+                      <div className="min-w-0">
+                        <div className="font-bold text-sm text-stone-100 truncate">
+                          {hero.name}
+                        </div>
+                        <div className="text-xs text-stone-400">
+                          {hs.matches_played} {t("игр", "games")} ·{" "}
+                          {rep.winrate.toFixed(0)}% WR
+                        </div>
+                      </div>
+                    </div>
+                    <span className="h-9 w-9 rounded-lg bg-amber-500/15 border border-amber-500/35 text-amber-300 font-black text-sm flex items-center justify-center shrink-0">
+                      {rep.grade}
+                    </span>
+                  </div>
+                  <div className="text-xs text-stone-300 line-clamp-2 border-t border-[#2a241d] pt-2.5">
+                    {rep.weaknesses[0]
+                      ? lang === "ru"
+                        ? rep.weaknesses[0].adviceRu
+                        : rep.weaknesses[0].adviceEn
+                      : t(
+                          "Все показатели на уровне Oracle+!",
+                          "All metrics match Oracle+!"
+                        )}
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+        </section>
       )}
     </div>
   );

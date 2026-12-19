@@ -1,17 +1,23 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect, useState } from "react";
 import {
   ArrowLeft,
+  ArrowRight,
+  CheckCircle2,
   Clock,
   Crosshair,
   Heart,
   Shield,
   ShieldAlert,
+  Sparkles,
   Swords,
   TrendingUp,
 } from "lucide-react";
 import { useApp } from "@/lib/app-context";
+import type { HeroStatRow, PlayerHeroStatRow } from "@/lib/deadlock-api";
+import { evaluateHeroMastery } from "@/lib/hero-coach";
 import { getHero } from "@/lib/heroes";
 import { getHeroCounterplay } from "@/lib/hero-counterplay";
 import { HeroAvatar } from "./HeroAvatar";
@@ -27,6 +33,7 @@ export interface ResolvedItemBadge {
 
 export interface HeroBuildViewProps {
   heroId: number;
+  oracleBench?: HeroStatRow;
   wr: string;
   avgSouls: number;
   avgDeaths: string;
@@ -77,6 +84,7 @@ const SLOT_STYLE: Record<string, string> = {
 
 export function HeroBuildDetailView({
   heroId,
+  oracleBench,
   wr,
   avgSouls,
   avgDeaths,
@@ -87,10 +95,42 @@ export function HeroBuildDetailView({
   builds,
   topItems,
 }: HeroBuildViewProps) {
-  const { lang, t } = useApp();
+  const { lang, t, activeAccountId } = useApp();
   const hero = getHero(heroId);
   const guide = getHeroCounterplay(heroId);
   const tips = lang === "ru" ? guide.tipsRu : guide.tipsEn;
+
+  const [myHeroStat, setMyHeroStat] = useState<PlayerHeroStatRow | null>(null);
+  const [myPlayerName, setMyPlayerName] = useState<string>("");
+  const [myLoading, setMyLoading] = useState<boolean>(true);
+
+  useEffect(() => {
+    let cancelled = false;
+    setMyLoading(true);
+    fetch(`/api/player/${activeAccountId}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (cancelled || !d) return;
+        setMyPlayerName(
+          d.steamProfile?.personaname || `Player #${activeAccountId}`
+        );
+        const found = Array.isArray(d.heroStats)
+          ? d.heroStats.find((h: PlayerHeroStatRow) => h.hero_id === heroId)
+          : null;
+        setMyHeroStat(found ?? null);
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (!cancelled) setMyLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [activeAccountId, heroId]);
+
+  const mastery = myHeroStat
+    ? evaluateHeroMastery(myHeroStat, oracleBench, heroId)
+    : null;
 
   return (
     <div className="space-y-8 pb-12">
@@ -133,6 +173,127 @@ export function HeroBuildDetailView({
           </div>
         </div>
       </div>
+
+      {/* YOUR PERSONAL STATS & COACH ADVICE ON THIS HERO */}
+      {!myLoading && (
+        <section className="card p-5 sm:p-6 border-emerald-500/30 space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-emerald-400">
+                <Sparkles className="h-3.5 w-3.5" />
+                {t(
+                  `Твоя статистика на ${hero.name} (${myPlayerName})`,
+                  `Your Personal Stats on ${hero.name} (${myPlayerName})`
+                )}
+              </div>
+              <h2 className="text-lg font-bold text-stone-100 mt-0.5">
+                {mastery
+                  ? t(
+                      `Сыграно ${mastery.matchesPlayed} матчей · Мастерство ${mastery.grade} (${mastery.score}/100)`,
+                      `${mastery.matchesPlayed} Matches Played · Mastery Grade ${mastery.grade} (${mastery.score}/100)`
+                    )
+                  : t(
+                      `У тебя пока 0 матчей на ${hero.name}`,
+                      `No recorded matches on ${hero.name} yet`
+                    )}
+              </h2>
+            </div>
+
+            <Link
+              href={`/coach/${heroId}`}
+              className="inline-flex items-center gap-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-stone-950 font-bold px-4 py-2.5 text-xs sm:text-sm transition-colors shrink-0"
+            >
+              <Sparkles className="h-4 w-4" />
+              {t(
+                `Персональный тренер по ${hero.name}`,
+                `Open ${hero.name} Personal Coach`
+              )}
+              <ArrowRight className="h-4 w-4" />
+            </Link>
+          </div>
+
+          {mastery ? (
+            <>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
+                <div className="rounded-xl bg-[#12100e] border border-[#2c261f] p-3">
+                  <div className="text-[11px] text-stone-400">
+                    {t("Твой винрейт", "Your Winrate")}
+                  </div>
+                  <div
+                    className={`text-lg font-bold mt-0.5 ${
+                      mastery.winrate >= 50
+                        ? "text-emerald-400"
+                        : "text-red-400"
+                    }`}
+                  >
+                    {mastery.winrate.toFixed(1)}%
+                  </div>
+                </div>
+                {mastery.metrics.slice(0, 3).map((m) => (
+                  <div
+                    key={m.id}
+                    className="rounded-xl bg-[#12100e] border border-[#2c261f] p-3"
+                  >
+                    <div className="text-[11px] text-stone-400 truncate">
+                      {lang === "ru" ? m.labelRu : m.labelEn}
+                    </div>
+                    <div className="text-lg font-bold text-stone-100 mt-0.5">
+                      {m.playerVal}{" "}
+                      <span
+                        className={`text-xs font-mono ${
+                          m.light === "green"
+                            ? "text-emerald-400"
+                            : m.light === "yellow"
+                              ? "text-amber-300"
+                              : "text-red-400"
+                        }`}
+                      >
+                        ({m.diffPct >= 0 ? `+${m.diffPct}%` : `${m.diffPct}%`})
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {mastery.weaknesses.length > 0 ? (
+                <div className="rounded-xl bg-amber-500/10 border border-amber-500/30 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+                  <div className="text-stone-200 leading-relaxed">
+                    <span className="font-bold text-amber-300">
+                      {t("Что улучшить конкретно тебе: ", "What you should improve: ")}
+                    </span>
+                    {lang === "ru"
+                      ? mastery.weaknesses[0].adviceRu
+                      : mastery.weaknesses[0].adviceEn}
+                  </div>
+                  <Link
+                    href={`/coach/${heroId}`}
+                    className="text-amber-400 hover:text-amber-300 font-semibold shrink-0"
+                  >
+                    {t("Подробный разбор →", "Full audit →")}
+                  </Link>
+                </div>
+              ) : (
+                <div className="rounded-xl bg-emerald-500/10 border border-emerald-500/30 p-3.5 flex items-center gap-2.5 text-xs text-emerald-200">
+                  <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" />
+                  <span>
+                    {t(
+                      `Отличная статистика! Твои показатели на ${hero.name} уже держатся на уровне игроков Oracle+.`,
+                      `Great stats! Your metrics on ${hero.name} already match Oracle+ players.`
+                    )}
+                  </span>
+                </div>
+              )}
+            </>
+          ) : (
+            <p className="text-xs text-stone-400">
+              {t(
+                "Сыграй пару рейтинговых матчей на этом герое — здесь сразу появятся твой винрейт, сравнение фарма/урона/смертей с Oracle+ и персональные советы тренера.",
+                "Play a couple of matches on this hero to see your personal winrate, Oracle+ comparison, and tailored coaching tips right here."
+              )}
+            </p>
+          )}
+        </section>
+      )}
 
       {/* Hero Abilities (1-4) */}
       {abilities.length > 0 && (

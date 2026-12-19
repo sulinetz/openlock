@@ -134,6 +134,7 @@ export default async function HeroBuildDetailPage({
   return (
     <HeroBuildDetailView
       heroId={heroId}
+      oracleBench={bench}
       wr={wr}
       avgSouls={avgSouls}
       avgDeaths={avgDeaths}
