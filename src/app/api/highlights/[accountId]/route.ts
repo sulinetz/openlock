@@ -18,11 +18,16 @@ export interface PersonalHighlightMoment {
   id: string;
   kind: HighlightKind;
   matchId: number;
+  matchStartTime: number;
   won: boolean;
   myHeroId: number;
   victimHeroIds: number[];
   victimNames: string[];
   timeSec: number;
+  clipStartSec: number;
+  clipEndSec: number;
+  sourceTick: number;
+  demoUrl: string | null;
   titleRu: string;
   titleEn: string;
   subtitleRu: string;
@@ -159,8 +164,26 @@ export async function GET(
     }
     const candidates = Array.from(candidateMap.values());
 
-    const metas = await Promise.all(
-      candidates.map((m) => fetchMatchMetadata(m.match_id))
+    const [metas, saltResults] = await Promise.all([
+      Promise.all(candidates.map((m) => fetchMatchMetadata(m.match_id))),
+      Promise.all(
+        candidates.map(async (m) => {
+          try {
+            const r = await fetch(
+              `https://api.deadlock-api.com/v1/matches/${m.match_id}/salts`,
+              { next: { revalidate: 86400 } }
+            );
+            if (!r.ok) return null;
+            const d = (await r.json()) as { demo_url?: string };
+            return d.demo_url || null;
+          } catch {
+            return null;
+          }
+        })
+      ),
+    ]);
+    const demoUrlMap = new Map<number, string | null>(
+      candidates.map((m, i) => [m.match_id, saltResults[i] ?? null])
     );
 
     // Collect victim account IDs to resolve real Steam nicknames
@@ -271,15 +294,22 @@ export async function GET(
               steamMap[c.victimAccountId]?.personaname ||
               `#${c.victimAccountId}`
           );
+          const clipStartSec = Math.max(0, chain[0].timeSec - 8);
+          const clipEndSec = chain[chain.length - 1].timeSec + 10;
           moments.push({
             id: `${summary.match_id}-multi-${chain[0].timeSec}`,
             kind: "multikill",
             matchId: summary.match_id,
+            matchStartTime: summary.start_time,
             won,
             myHeroId: summary.hero_id,
             victimHeroIds: chain.map((c) => c.victimHeroId),
             victimNames: vNames,
             timeSec: chain[0].timeSec,
+            clipStartSec,
+            clipEndSec,
+            sourceTick: clipStartSec * 64,
+            demoUrl: demoUrlMap.get(summary.match_id) ?? null,
             titleRu: labelRu,
             titleEn: labelEn,
             subtitleRu: `Минус ${count} за ${spanSec} сек (${vNames.join(", ")})`,
@@ -303,16 +333,25 @@ export async function GET(
           steamMap[kill.victimAccountId]?.personaname ||
           `#${kill.victimAccountId}`;
 
+        const clipStartSec = Math.max(0, kill.timeSec - 8);
+        const clipEndSec = kill.timeSec + 10;
+        const demoUrl = demoUrlMap.get(summary.match_id) ?? null;
+
         if (kill.timeSec === firstMatchDeathSec) {
           moments.push({
             id: `${summary.match_id}-fb-${kill.timeSec}`,
             kind: "first_blood",
             matchId: summary.match_id,
+            matchStartTime: summary.start_time,
             won,
             myHeroId: summary.hero_id,
             victimHeroIds: [kill.victimHeroId],
             victimNames: [vName],
             timeSec: kill.timeSec,
+            clipStartSec,
+            clipEndSec,
+            sourceTick: clipStartSec * 64,
+            demoUrl,
             titleRu: "FIRST BLOOD (Первая кровь)",
             titleEn: "FIRST BLOOD",
             subtitleRu: `Открыл счёт матча, забрав ${vName}`,
@@ -331,11 +370,16 @@ export async function GET(
             id: `${summary.match_id}-burst-${kill.timeSec}`,
             kind: "fast_burst",
             matchId: summary.match_id,
+            matchStartTime: summary.start_time,
             won,
             myHeroId: summary.hero_id,
             victimHeroIds: [kill.victimHeroId],
             victimNames: [vName],
             timeSec: kill.timeSec,
+            clipStartSec,
+            clipEndSec,
+            sourceTick: clipStartSec * 64,
+            demoUrl,
             titleRu: `Быстрый ваншот за ${kill.ttk.toFixed(1)} сек`,
             titleEn: `Fast Burst Kill (${kill.ttk.toFixed(1)}s TTK)`,
             subtitleRu: `Мгновенно стёр ${vName} за один прокаст`,
@@ -355,11 +399,16 @@ export async function GET(
             id: `${summary.match_id}-snipe-${kill.timeSec}`,
             kind: "long_range",
             matchId: summary.match_id,
+            matchStartTime: summary.start_time,
             won,
             myHeroId: summary.hero_id,
             victimHeroIds: [kill.victimHeroId],
             victimNames: [vName],
             timeSec: kill.timeSec,
+            clipStartSec,
+            clipEndSec,
+            sourceTick: clipStartSec * 64,
+            demoUrl,
             titleRu: `Дальний фраг (~${meters} м)`,
             titleEn: `Long-Range Pick (~${meters}m)`,
             subtitleRu: `Достал ${vName} с большой дистанции`,
