@@ -69,6 +69,13 @@ export default function ComparePlayersPage() {
 
   useEffect(() => {
     setLeftId(activeAccountId);
+    setRightId((prev) =>
+      prev === activeAccountId
+        ? activeAccountId === DEMO_ACCOUNT_ID
+          ? 49553515
+          : DEMO_ACCOUNT_ID
+        : prev
+    );
   }, [activeAccountId]);
 
   useEffect(() => {
