@@ -4,6 +4,7 @@ import {
   fetchHeroStats,
   fetchItemStats,
   fetchMatchMetadata,
+  fetchSteamProfiles,
   fetchUpgradeItems,
 } from "@/lib/deadlock-api";
 
@@ -38,10 +39,14 @@ export async function GET(
         (p) => p.account_id === requestedAccountId
       ) ?? metadata.match_info.players[0];
 
-    const [heroItemStats, itemCatalog] = await Promise.all([
+    const allAccountIds = metadata.match_info.players.map((p) => p.account_id);
+
+    const [heroItemStats, itemCatalog, steamProfiles] = await Promise.all([
       fetchItemStats(targetPlayer.hero_id, 80),
       fetchUpgradeItems(),
+      fetchSteamProfiles(allAccountIds),
     ]);
+
     const analysis = analyzeMatch(
       metadata,
       targetPlayer.account_id,
@@ -53,8 +58,11 @@ export async function GET(
     const scoreboard = metadata.match_info.players
       .map((p) => {
         const last = p.stats?.[p.stats.length - 1];
+        const sp = steamProfiles[p.account_id];
         return {
           account_id: p.account_id,
+          personaName: sp?.personaname || null,
+          avatar: sp?.avatarmedium || sp?.avatar || null,
           hero_id: p.hero_id,
           team: p.team,
           kills: p.kills,
@@ -70,9 +78,14 @@ export async function GET(
       })
       .sort((a, b) => a.team - b.team || b.net_worth - a.net_worth);
 
+    const targetSteam = steamProfiles[targetPlayer.account_id] ?? null;
+
     return NextResponse.json({
       matchId,
       analyzedAccountId: targetPlayer.account_id,
+      analyzedPlayerName: targetSteam?.personaname ?? null,
+      analyzedPlayerAvatar:
+        targetSteam?.avatarfull || targetSteam?.avatarmedium || null,
       winningTeam: metadata.match_info.winning_team,
       durationSec: metadata.match_info.duration_s,
       analysis,

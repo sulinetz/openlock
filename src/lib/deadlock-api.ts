@@ -352,5 +352,81 @@ export async function fetchRecentlyFetchedMatches(): Promise<RecentMatchRow[]> {
   }
 }
 
+export interface SteamProfileInfo {
+  account_id: number;
+  personaname: string;
+  avatar: string;
+  avatarmedium: string;
+  avatarfull: string;
+  profileurl?: string;
+}
+
+export async function fetchSteamProfiles(
+  accountIds: number[]
+): Promise<Record<number, SteamProfileInfo>> {
+  const unique = Array.from(new Set(accountIds.filter((id) => id > 0)));
+  if (unique.length === 0) return {};
+
+  const map: Record<number, SteamProfileInfo> = {};
+
+  try {
+    const res = await fetch(
+      `${API_BASE}/v1/players/steam?account_ids=${unique.join(",")}`,
+      { next: { revalidate: 3600 } }
+    );
+    if (res.ok) {
+      const list = (await res.json()) as SteamProfileInfo[];
+      if (Array.isArray(list)) {
+        for (const p of list) {
+          if (p && typeof p.account_id === "number") {
+            map[p.account_id] = p;
+          }
+        }
+      }
+    }
+  } catch {
+    // Fallback below for single account lookup
+  }
+
+  // Direct keyless Steam Community XML fallback when looking up 1 account not cached in deadlock-api yet
+  if (unique.length === 1 && !map[unique[0]]) {
+    const accId = unique[0];
+    try {
+      const steam64 = (
+        BigInt("76561197960265728") + BigInt(accId)
+      ).toString();
+      const xr = await fetch(
+        `https://steamcommunity.com/profiles/${steam64}/?xml=1`,
+        { next: { revalidate: 3600 } }
+      );
+      if (xr.ok) {
+        const xml = await xr.text();
+        const name =
+          xml.match(/<steamID><!\[CDATA\[(.*?)\]\]><\/steamID>/)?.[1] || "";
+        const avatarFull =
+          xml.match(/<avatarFull><!\[CDATA\[(.*?)\]\]><\/avatarFull>/)?.[1] ||
+          "";
+        const avatarMedium =
+          xml.match(
+            /<avatarMedium><!\[CDATA\[(.*?)\]\]><\/avatarMedium>/
+          )?.[1] || avatarFull;
+        if (name) {
+          map[accId] = {
+            account_id: accId,
+            personaname: name,
+            avatar: avatarMedium,
+            avatarmedium: avatarMedium,
+            avatarfull: avatarFull || avatarMedium,
+          };
+        }
+      }
+    } catch {
+      // Ignore XML fallback errors
+    }
+  }
+
+  return map;
+}
+
 // Well-known public Deadlock account with rich stored match history for 1-click Demo
 export const DEMO_ACCOUNT_ID = 29436163;

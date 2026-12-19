@@ -1,5 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
-import { normalizeSteamAccountId } from "@/lib/deadlock-api";
+import {
+  fetchSteamProfiles,
+  normalizeSteamAccountId,
+} from "@/lib/deadlock-api";
 import {
   getSessionCookieName,
   signSession,
@@ -20,28 +23,16 @@ export async function GET(req: NextRequest) {
   let personaName: string | undefined;
   let avatar: string | undefined;
 
-  // Optional Steam Web API enrichment if STEAM_API_KEY is configured
-  const apiKey = process.env.STEAM_API_KEY;
-  if (apiKey) {
-    try {
-      const r = await fetch(
-        `https://api.steampowered.com/ISteamUser/GetPlayerSummaries/v0002/?key=${apiKey}&steamids=${steamId64}`
-      );
-      if (r.ok) {
-        const data = await r.json();
-        const player = data?.response?.players?.[0];
-        personaName = player?.personaname;
-        avatar = player?.avatarmedium;
-      }
-    } catch {
-      // Non-fatal: OpenID login works even without Steam Web API
-    }
+  // Keyless lookup via deadlock-api.com + Steam XML fallback
+  const profiles = await fetchSteamProfiles([accountId]);
+  const found = profiles[accountId];
+  if (found) {
+    personaName = found.personaname;
+    avatar = found.avatarfull || found.avatarmedium || found.avatar;
   }
 
   const token = signSession({ steamId64, accountId, personaName, avatar });
-  const res = NextResponse.redirect(
-    new URL(`/profile?account=${accountId}`, req.nextUrl.origin)
-  );
+  const res = NextResponse.redirect(new URL("/", req.nextUrl.origin));
   res.cookies.set(getSessionCookieName(), token, {
     httpOnly: true,
     sameSite: "lax",

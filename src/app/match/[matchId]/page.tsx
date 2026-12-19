@@ -21,6 +21,8 @@ import { ItemIcon } from "@/components/ItemIcon";
 
 interface ScoreboardRow {
   account_id: number;
+  personaName?: string | null;
+  avatar?: string | null;
   hero_id: number;
   team: number;
   kills: number;
@@ -37,6 +39,8 @@ interface ScoreboardRow {
 interface MatchApiResponse {
   matchId: number;
   analyzedAccountId: number;
+  analyzedPlayerName?: string | null;
+  analyzedPlayerAvatar?: string | null;
   winningTeam: number;
   durationSec: number;
   analysis: MatchAnalysisResult;
@@ -181,9 +185,22 @@ function MatchDetailContent() {
                 {analysis.won ? t("Победа", "VICTORY") : t("Поражение", "DEFEAT")}
               </span>
             </div>
-            <p className="text-sm text-stone-400 mt-1">
-              Account #{data.analyzedAccountId} · KDA {analysis.metrics.kda} ·{" "}
-              {analysis.metrics.soulsPerMin} {t("душ/мин", "souls/min")}
+            <p className="text-sm text-stone-300 mt-1 flex items-center gap-2">
+              {data.analyzedPlayerAvatar ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={data.analyzedPlayerAvatar}
+                  alt={data.analyzedPlayerName || "Player"}
+                  className="h-5 w-5 rounded object-cover"
+                />
+              ) : null}
+              <span className="font-semibold text-stone-100">
+                {data.analyzedPlayerName || `Account #${data.analyzedAccountId}`}
+              </span>
+              <span className="text-stone-400">
+                · KDA {analysis.metrics.kda} · {analysis.metrics.soulsPerMin}{" "}
+                {t("душ/мин", "souls/min")}
+              </span>
             </p>
           </div>
         </div>
@@ -545,8 +562,16 @@ function MatchDetailContent() {
                           <div className="font-semibold text-stone-100">
                             {hero.name}
                           </div>
-                          <div className="text-[11px] text-stone-500 font-mono">
-                            #{p.account_id}
+                          <div className="text-[11px] text-stone-400 flex items-center gap-1.5">
+                            {p.avatar ? (
+                              // eslint-disable-next-line @next/next/no-img-element
+                              <img
+                                src={p.avatar}
+                                alt={p.personaName || ""}
+                                className="h-3.5 w-3.5 rounded-sm object-cover"
+                              />
+                            ) : null}
+                            <span>{p.personaName || `#${p.account_id}`}</span>
                           </div>
                         </div>
                       </div>

@@ -15,12 +15,14 @@ import { useApp } from "@/lib/app-context";
 import type {
   PlayerHeroStatRow,
   PlayerMatchSummary,
+  SteamProfileInfo,
 } from "@/lib/deadlock-api";
 import { getHero } from "@/lib/heroes";
 import { HeroAvatar } from "@/components/HeroAvatar";
 
 interface PlayerPayload {
   accountId: number;
+  steamProfile?: SteamProfileInfo | null;
   matches: PlayerMatchSummary[];
   heroStats: PlayerHeroStatRow[];
 }
@@ -112,19 +114,32 @@ function ProfileContent() {
     <div className="space-y-8 pb-12">
       {/* Header */}
       <div className="card p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <div className="text-xs font-semibold uppercase tracking-wider text-amber-400">
-            {t("Профиль игрока · Безлимитный разбор", "Player Profile · Unlimited Analysis")}
+        <div className="flex items-center gap-4">
+          {data.steamProfile?.avatarfull || data.steamProfile?.avatarmedium ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={
+                data.steamProfile.avatarfull || data.steamProfile.avatarmedium
+              }
+              alt={data.steamProfile.personaname || "Avatar"}
+              className="h-14 w-14 rounded-2xl border border-amber-500/40 object-cover shadow-md shrink-0"
+            />
+          ) : null}
+          <div>
+            <div className="text-xs font-semibold uppercase tracking-wider text-amber-400">
+              {t("Профиль игрока · Безлимитный разбор", "Player Profile · Unlimited Analysis")}
+            </div>
+            <h1 className="text-2xl sm:text-3xl font-bold text-stone-100 mt-1">
+              {data.steamProfile?.personaname || `Account #${data.accountId}`}
+            </h1>
+            <p className="text-xs text-stone-400 mt-1">
+              ID: {data.accountId} ·{" "}
+              {t(
+                `Матчей: ${data.matches.length} · Прогресс по всем героям открыт бесплатно`,
+                `Matches: ${data.matches.length} · Progress on all heroes unlocked for free`
+              )}
+            </p>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-stone-100 mt-1">
-            Account #{data.accountId}
-          </h1>
-          <p className="text-xs text-stone-400 mt-1">
-            {t(
-              `Загружено последних матчей: ${data.matches.length} · Прогресс по всем героям открыт бесплатно`,
-              `Loaded recent matches: ${data.matches.length} · Progress on all heroes unlocked for free`
-            )}
-          </p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Link

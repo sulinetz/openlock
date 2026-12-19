@@ -4,6 +4,7 @@ import {
   fetchHeroStats,
   fetchPlayerHeroStats,
   fetchPlayerMatchHistory,
+  fetchSteamProfiles,
   normalizeSteamAccountId,
 } from "@/lib/deadlock-api";
 
@@ -18,10 +19,11 @@ export async function GET(
   }
 
   try {
-    const [matches, heroStats, oracleBenchmarks] = await Promise.all([
+    const [matches, heroStats, oracleBenchmarks, steamMap] = await Promise.all([
       fetchPlayerMatchHistory(accountId),
       fetchPlayerHeroStats(accountId),
       fetchHeroStats(80),
+      fetchSteamProfiles([accountId]),
     ]);
 
     const sortedMatches = [...matches].sort(
@@ -31,6 +33,7 @@ export async function GET(
 
     return NextResponse.json({
       accountId,
+      steamProfile: steamMap[accountId] ?? null,
       matches: sortedMatches.slice(0, 40),
       heroStats: heroStats.sort((a, b) => b.matches_played - a.matches_played),
       goals,

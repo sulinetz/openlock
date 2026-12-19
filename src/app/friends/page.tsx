@@ -8,6 +8,8 @@ import { normalizeSteamAccountId, type PlayerMatchSummary } from "@/lib/deadlock
 
 interface FriendRow {
   accountId: number;
+  personaName?: string | null;
+  avatar?: string | null;
   matches: number;
   wr: number;
   avgSpm: number;
@@ -65,7 +67,16 @@ export default function FriendsPage() {
                 ).toFixed(1)
               )
             : 0;
-          return { accountId: id, matches: matches.length, wr, avgSpm, avgDeaths };
+          return {
+            accountId: id,
+            personaName: d.steamProfile?.personaname || null,
+            avatar:
+              d.steamProfile?.avatarmedium || d.steamProfile?.avatar || null,
+            matches: matches.length,
+            wr,
+            avgSpm,
+            avgDeaths,
+          };
         } catch {
           return { accountId: id, matches: 0, wr: 0, avgSpm: 0, avgDeaths: 0 };
         }
@@ -158,9 +169,22 @@ export default function FriendsPage() {
                   <td className="py-3 px-4">
                     <Link
                       href={`/profile?account=${r.accountId}`}
-                      className="font-mono font-semibold text-stone-100 hover:text-amber-300"
+                      className="flex items-center gap-2.5 font-semibold text-stone-100 hover:text-amber-300"
                     >
-                      #{r.accountId}
+                      {r.avatar ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={r.avatar}
+                          alt={r.personaName || "Avatar"}
+                          className="h-7 w-7 rounded-md object-cover border border-white/15"
+                        />
+                      ) : null}
+                      <div>
+                        <div>{r.personaName || `Player #${r.accountId}`}</div>
+                        <div className="text-[11px] font-mono text-stone-500">
+                          #{r.accountId}
+                        </div>
+                      </div>
                     </Link>
                   </td>
                   <td className="py-3 px-4 font-semibold text-emerald-400">
