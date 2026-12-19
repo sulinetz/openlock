@@ -37,6 +37,33 @@ export interface PurchasedItemView {
   sold: boolean;
 }
 
+export interface LaningBreakdown {
+  laneNumber: number;
+  verdict: "won" | "even" | "lost";
+  playerSouls9m: number;
+  enemyAvgSouls9m: number;
+  soulsDiff9m: number;
+  playerLh9m: number;
+  playerDenies9m: number;
+  earlyDeaths: number;
+  allyHeroes: number[];
+  enemyHeroes: number[];
+}
+
+export interface CounterRecommendation {
+  id: string;
+  threatRu: string;
+  threatEn: string;
+  triggerEnemies: number[];
+  bought: boolean;
+  boughtItemName?: string;
+  recommendedItems: Array<{
+    name: string;
+    image: string;
+    slot: string;
+  }>;
+}
+
 export interface MatchAnalysisResult {
   matchId: number;
   durationSec: number;
@@ -47,6 +74,8 @@ export interface MatchAnalysisResult {
   mainMistake: CoachingFinding | null;
   findings: CoachingFinding[];
   purchasedItems: PurchasedItemView[];
+  laning: LaningBreakdown | null;
+  counterAdvice: CounterRecommendation[];
   timeline: Array<{
     minute: number;
     netWorth: number;
@@ -406,6 +435,139 @@ export function analyzeMatch(
       };
     });
 
+  // Laning 0-9m breakdown
+  let laning: LaningBreakdown | null = null;
+  if (player.assigned_lane) {
+    const laneAllies = match_info.players.filter(
+      (p) =>
+        p.team === player.team &&
+        p.assigned_lane === player.assigned_lane &&
+        p.account_id !== player.account_id
+    );
+    const laneEnemies = match_info.players.filter(
+      (p) =>
+        p.team !== player.team && p.assigned_lane === player.assigned_lane
+    );
+
+    const getSnap9m = (p: MatchMetadataPlayer) => {
+      const snaps = (p.stats ?? []).filter((s) => s.time_stamp_s <= 600);
+      return snaps.length > 0 ? snaps[snaps.length - 1] : p.stats?.[0];
+    };
+
+    const pSnap = getSnap9m(player);
+    const pSouls9m = pSnap?.net_worth ?? 0;
+    const eSnaps = laneEnemies.map(getSnap9m).filter(Boolean);
+    const enemyAvgSouls9m =
+      eSnaps.length > 0
+        ? Math.round(
+            eSnaps.reduce((acc, s) => acc + (s?.net_worth ?? 0), 0) /
+              eSnaps.length
+          )
+        : 0;
+    const diff = pSouls9m - enemyAvgSouls9m;
+    const verdict: "won" | "even" | "lost" =
+      enemyAvgSouls9m === 0
+        ? "even"
+        : diff >= 650
+          ? "won"
+          : diff <= -650
+            ? "lost"
+            : "even";
+
+    if (laneEnemies.length > 0) {
+      laning = {
+        laneNumber: player.assigned_lane,
+        verdict,
+        playerSouls9m: pSouls9m,
+        enemyAvgSouls9m,
+        soulsDiff9m: diff,
+        playerLh9m: pSnap?.creep_kills ?? 0,
+        playerDenies9m: pSnap?.denies ?? 0,
+        earlyDeaths,
+        allyHeroes: laneAllies.map((a) => a.hero_id),
+        enemyHeroes: laneEnemies.map((e) => e.hero_id),
+      };
+    }
+  }
+
+  // Smart Counter-Item Advisor based on enemy team composition
+  const enemyHeroesAll = match_info.players
+    .filter((p) => p.team !== player.team)
+    .map((p) => p.hero_id);
+  const allCatalogList = Object.values(itemCatalog);
+  const findCatalogItems = (names: string[]) =>
+    names
+      .map((n) =>
+        allCatalogList.find((it) => it.name.toLowerCase() === n.toLowerCase())
+      )
+      .filter((it): it is UpgradeItemAsset => Boolean(it))
+      .map((it) => ({
+        name: it.name,
+        image: getItemImageUrl(it),
+        slot: it.item_slot_type || "upgrade",
+      }));
+
+  const boughtNamesLower = new Set(
+    purchasedItems.map((p) => p.name.toLowerCase())
+  );
+
+  const THREAT_RULES = [
+    {
+      id: "antiheal",
+      heroes: [6, 1, 4, 19, 18, 66, 12, 20], // Abrams, Infernus, Geist, Shiv, Mo&Krill, Victor, Kelvin, Ivy
+      minTriggers: 2,
+      threatRu: "Сильный отхил и сустейн у врагов (нужен Anti-Heal)",
+      threatEn: "Heavy enemy healing & sustain (Anti-Heal needed)",
+      items: ["Healbane", "Toxic Bullets", "Decay"],
+    },
+    {
+      id: "anticc",
+      heroes: [15, 11, 18, 31, 25, 12, 2, 14], // Bebop, Dynamo, Mo&Krill, Lash, Warden, Kelvin, Seven, Holliday
+      minTriggers: 2,
+      threatRu: "Много контроля, хуков и ультимейтов по области",
+      threatEn: "Heavy crowd control, hooks & lockdown",
+      items: ["Debuff Reducer", "Debuff Remover", "Reactive Barrier", "Unstoppable"],
+    },
+    {
+      id: "bullet-def",
+      heroes: [13, 7, 58, 85, 1, 52, 8], // Haze, Wraith, Vyper, Vipera, Infernus, Mirage, McGinnis
+      minTriggers: 2,
+      threatRu: "Высокий физический / пулевой ДПС врагов",
+      threatEn: "High enemy bullet / gun DPS",
+      items: ["Bullet Armor", "Improved Bullet Armor", "Return Fire", "Metal Skin"],
+    },
+    {
+      id: "spirit-def",
+      heroes: [3, 17, 50, 31, 27, 4, 2, 88], // Vindicta, Grey Talon, Pocket, Lash, Yamato, Geist, Seven, Sol
+      minTriggers: 2,
+      threatRu: "Сильный магический (Spirit) прокаст врагов",
+      threatEn: "High enemy Spirit burst damage",
+      items: ["Spirit Armor", "Improved Spirit Armor", "Enchanter's Barrier"],
+    },
+  ];
+
+  const counterAdvice: CounterRecommendation[] = [];
+  for (const rule of THREAT_RULES) {
+    const triggers = enemyHeroesAll.filter((h) => rule.heroes.includes(h));
+    if (triggers.length >= rule.minTriggers) {
+      const matchedBought = rule.items.find((n) =>
+        boughtNamesLower.has(n.toLowerCase())
+      );
+      const recItems = findCatalogItems(rule.items);
+      if (recItems.length > 0) {
+        counterAdvice.push({
+          id: rule.id,
+          threatRu: rule.threatRu,
+          threatEn: rule.threatEn,
+          triggerEnemies: Array.from(new Set(triggers)),
+          bought: Boolean(matchedBought),
+          boughtItemName: matchedBought,
+          recommendedItems: recItems,
+        });
+      }
+    }
+  }
+
   return {
     matchId: match_info.match_id ?? 0,
     durationSec,
@@ -416,6 +578,8 @@ export function analyzeMatch(
     mainMistake,
     findings,
     purchasedItems,
+    laning,
+    counterAdvice,
     timeline,
     deaths: deathsList,
     metrics: {

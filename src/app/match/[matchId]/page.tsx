@@ -6,11 +6,16 @@ import { useParams, useRouter, useSearchParams } from "next/navigation";
 import {
   AlertTriangle,
   ArrowLeft,
+  Check,
   CheckCircle2,
   Crosshair,
   Loader2,
   MapPin,
+  PlayCircle,
+  Share2,
   ShieldAlert,
+  ShieldCheck,
+  Swords,
   TrendingUp,
 } from "lucide-react";
 import { useApp } from "@/lib/app-context";
@@ -18,6 +23,7 @@ import type { MatchAnalysisResult, TrafficLight } from "@/lib/coach-engine";
 import { getHero } from "@/lib/heroes";
 import { HeroAvatar } from "@/components/HeroAvatar";
 import { ItemIcon } from "@/components/ItemIcon";
+import { RankBadge } from "@/components/RankBadge";
 
 interface ScoreboardRow {
   account_id: number;
@@ -43,6 +49,8 @@ interface MatchApiResponse {
   analyzedPlayerAvatar?: string | null;
   winningTeam: number;
   durationSec: number;
+  averageBadgeTeam0?: number | null;
+  averageBadgeTeam1?: number | null;
   analysis: MatchAnalysisResult;
   scoreboard: ScoreboardRow[];
 }
@@ -77,6 +85,15 @@ function MatchDetailContent() {
   const [data, setData] = useState<MatchApiResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [copiedLink, setCopiedLink] = useState(false);
+
+  const shareMatch = () => {
+    if (typeof window !== "undefined") {
+      navigator.clipboard.writeText(window.location.href).catch(() => {});
+      setCopiedLink(true);
+      setTimeout(() => setCopiedLink(false), 2000);
+    }
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -153,7 +170,7 @@ function MatchDetailContent() {
 
   return (
     <div className="space-y-8 pb-14">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <Link
           href={`/profile?account=${data.analyzedAccountId}`}
           className="inline-flex items-center gap-1.5 text-sm text-stone-400 hover:text-amber-300"
@@ -161,9 +178,33 @@ function MatchDetailContent() {
           <ArrowLeft className="h-4 w-4" />
           {t("Назад к матчам", "Back to matches")}
         </Link>
-        <span className="text-xs font-mono text-stone-500">
-          Match #{data.matchId} · {mins}m
-        </span>
+        <div className="flex flex-wrap items-center gap-2">
+          <RankBadge badge={data.averageBadgeTeam0} size="sm" />
+          <RankBadge badge={data.averageBadgeTeam1} size="sm" />
+          <Link
+            href={`/replay?match=${data.matchId}`}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/35 px-3 py-1.5 text-xs font-semibold text-amber-300 transition-colors"
+          >
+            <PlayCircle className="h-3.5 w-3.5" />
+            {t("2D-Реплей матча", "2D Replay Player")}
+          </Link>
+          <button
+            onClick={shareMatch}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-[#24201a] hover:bg-[#2d271f] border border-[#3a3328] px-3 py-1.5 text-xs font-semibold text-stone-200 transition-colors"
+          >
+            {copiedLink ? (
+              <Check className="h-3.5 w-3.5 text-emerald-400" />
+            ) : (
+              <Share2 className="h-3.5 w-3.5 text-amber-400" />
+            )}
+            {copiedLink
+              ? t("Ссылка скопирована!", "Link copied!")
+              : t("Поделиться (Discord/TG)", "Share (Discord/TG)")}
+          </button>
+          <span className="text-xs font-mono text-stone-500">
+            #{data.matchId} · {mins}m
+          </span>
+        </div>
       </div>
 
       {/* Match Header + Overall Score */}
@@ -305,6 +346,150 @@ function MatchDetailContent() {
               </div>
             ))}
           </div>
+        </section>
+      )}
+
+      {/* 1v1 / 2v2 Laning Breakdown + Smart Counter-Item Advisor */}
+      {(analysis.laning || (analysis.counterAdvice && analysis.counterAdvice.length > 0)) && (
+        <section className="grid lg:grid-cols-2 gap-4">
+          {analysis.laning && (
+            <div className="card p-5 space-y-4">
+              <div className="flex items-center justify-between">
+                <h2 className="font-bold text-sm text-stone-100 flex items-center gap-2">
+                  <Swords className="h-4 w-4 text-amber-400" />
+                  {t(
+                    `Разбор лайнинга (Линия #${analysis.laning.laneNumber}, 0–9 мин)`,
+                    `Laning Breakdown (Lane #${analysis.laning.laneNumber}, 0–9m)`
+                  )}
+                </h2>
+                <span
+                  className={`text-xs font-bold px-2.5 py-0.5 rounded ${
+                    analysis.laning.verdict === "won"
+                      ? "bg-emerald-500/20 text-emerald-300"
+                      : analysis.laning.verdict === "lost"
+                        ? "bg-red-500/20 text-red-300"
+                        : "bg-amber-500/20 text-amber-300"
+                  }`}
+                >
+                  {analysis.laning.verdict === "won"
+                    ? t("ЛИНИЯ ВЫИГРАНА", "LANE WON")
+                    : analysis.laning.verdict === "lost"
+                      ? t("ЛИНИЯ ПРОИГРАНА", "LANE LOST")
+                      : t("РОВНАЯ ЛИНИЯ", "EVEN LANE")}
+                </span>
+              </div>
+
+              <div className="flex items-center justify-between rounded-xl bg-[#12100e] border border-[#2c261f] p-3.5">
+                <div className="flex items-center gap-2">
+                  <HeroAvatar heroId={analysis.heroId} size="sm" />
+                  {analysis.laning.allyHeroes.map((hid) => (
+                    <HeroAvatar key={hid} heroId={hid} size="sm" />
+                  ))}
+                </div>
+                <span className="text-xs font-black text-stone-500 px-2">VS</span>
+                <div className="flex items-center gap-2">
+                  {analysis.laning.enemyHeroes.map((hid) => (
+                    <HeroAvatar key={hid} heroId={hid} size="sm" />
+                  ))}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-3 gap-2.5 text-center text-xs">
+                <div className="rounded-lg bg-[#12100e] border border-[#2c261f] p-2.5">
+                  <div className="text-stone-400">{t("Души к 9:00", "Souls @ 9m")}</div>
+                  <div className="font-bold text-stone-100 mt-0.5">
+                    {analysis.laning.playerSouls9m.toLocaleString("en-US")}
+                  </div>
+                  <div
+                    className={`text-[10px] font-mono ${
+                      analysis.laning.soulsDiff9m >= 0
+                        ? "text-emerald-400"
+                        : "text-red-400"
+                    }`}
+                  >
+                    {analysis.laning.soulsDiff9m >= 0 ? "+" : ""}
+                    {analysis.laning.soulsDiff9m} vs opp
+                  </div>
+                </div>
+                <div className="rounded-lg bg-[#12100e] border border-[#2c261f] p-2.5">
+                  <div className="text-stone-400">{t("Крипы / Денаи", "LH / Denies")}</div>
+                  <div className="font-bold text-amber-300 mt-0.5">
+                    {analysis.laning.playerLh9m} / {analysis.laning.playerDenies9m}
+                  </div>
+                </div>
+                <div className="rounded-lg bg-[#12100e] border border-[#2c261f] p-2.5">
+                  <div className="text-stone-400">{t("Смерти <10м", "Deaths <10m")}</div>
+                  <div className="font-bold text-stone-100 mt-0.5">
+                    {analysis.laning.earlyDeaths}
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {analysis.counterAdvice && analysis.counterAdvice.length > 0 && (
+            <div className="card p-5 space-y-3">
+              <h2 className="font-bold text-sm text-stone-100 flex items-center gap-2">
+                <ShieldCheck className="h-4 w-4 text-emerald-400" />
+                {t(
+                  "Советник контр-закупки против пика врага",
+                  "Smart Counter-Build Advisor vs Enemy Comp"
+                )}
+              </h2>
+              <div className="space-y-2.5">
+                {analysis.counterAdvice.map((ca) => (
+                  <div
+                    key={ca.id}
+                    className={`rounded-xl bg-[#12100e] border p-3.5 space-y-2 ${
+                      ca.bought ? "border-emerald-500/30" : "border-amber-500/35"
+                    }`}
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="text-xs font-semibold text-stone-100">
+                        {lang === "ru" ? ca.threatRu : ca.threatEn}
+                      </div>
+                      <span
+                        className={`text-[10px] font-bold px-2 py-0.5 rounded shrink-0 ${
+                          ca.bought
+                            ? "bg-emerald-500/20 text-emerald-300"
+                            : "bg-amber-500/20 text-amber-300"
+                        }`}
+                      >
+                        {ca.bought
+                          ? t(`Куплено: ${ca.boughtItemName}`, `Bought: ${ca.boughtItemName}`)
+                          : t("Пропущено", "Missed Counter")}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="flex items-center gap-1">
+                        {ca.triggerEnemies.slice(0, 4).map((hid) => (
+                          <HeroAvatar key={hid} heroId={hid} size="sm" />
+                        ))}
+                      </div>
+                      <div className="flex items-center gap-1.5">
+                        {ca.recommendedItems.map((it) => (
+                          <div
+                            key={it.name}
+                            className="flex items-center gap-1 rounded bg-[#1b1814] border border-[#2f2920] px-1.5 py-1"
+                          >
+                            <ItemIcon
+                              name={it.name}
+                              image={it.image}
+                              slot={it.slot}
+                              size="sm"
+                            />
+                            <span className="text-[11px] text-stone-200 hidden sm:inline">
+                              {it.name}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
         </section>
       )}
 

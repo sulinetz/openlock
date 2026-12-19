@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Loader2, Plus, Trash2, Users } from "lucide-react";
+import { Loader2, Trash2, Users } from "lucide-react";
 import { useApp } from "@/lib/app-context";
-import { normalizeSteamAccountId, type PlayerMatchSummary } from "@/lib/deadlock-api";
+import type { PlayerMatchSummary } from "@/lib/deadlock-api";
+import { PlayerSearchBox } from "@/components/PlayerSearchBox";
 
 interface FriendRow {
   accountId: number;
@@ -19,7 +20,6 @@ interface FriendRow {
 export default function FriendsPage() {
   const { t, activeAccountId } = useApp();
   const [friendIds, setFriendIds] = useState<number[]>([]);
-  const [input, setInput] = useState("");
   const [rows, setRows] = useState<FriendRow[]>([]);
   const [loading, setLoading] = useState(false);
 
@@ -93,14 +93,11 @@ export default function FriendsPage() {
     };
   }, [friendIds]);
 
-  const addFriend = (e: React.FormEvent) => {
-    e.preventDefault();
-    const id = normalizeSteamAccountId(input);
+  const addFriendById = (id: number) => {
     if (!id || friendIds.includes(id)) return;
     const next = [...friendIds, id];
     setFriendIds(next);
     localStorage.setItem("openlock_friends", JSON.stringify(next));
-    setInput("");
   };
 
   const removeFriend = (id: number) => {
@@ -127,22 +124,12 @@ export default function FriendsPage() {
         </p>
       </div>
 
-      <form onSubmit={addFriend} className="flex gap-2 max-w-md">
-        <input
-          type="text"
-          value={input}
-          onChange={(e) => setInput(e.target.value)}
-          placeholder={t("Steam ID друга...", "Friend Steam ID...")}
-          className="flex-1 rounded-lg bg-[#161310] border border-[#322c23] px-3.5 py-2 text-sm text-stone-100 placeholder:text-stone-500 focus:outline-none focus:border-amber-500"
-        />
-        <button
-          type="submit"
-          className="inline-flex items-center gap-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-stone-950 font-semibold px-4 py-2 text-sm"
-        >
-          <Plus className="h-4 w-4" />
-          {t("Добавить", "Add")}
-        </button>
-      </form>
+      <div className="max-w-md space-y-1.5">
+        <div className="text-xs text-stone-400">
+          {t("Добавить друга по нику или Steam ID:", "Add friend by nickname or Steam ID:")}
+        </div>
+        <PlayerSearchBox onSelect={addFriendById} />
+      </div>
 
       <div className="card overflow-x-auto">
         {loading ? (

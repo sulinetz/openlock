@@ -428,5 +428,134 @@ export async function fetchSteamProfiles(
   return map;
 }
 
+export async function searchSteamPlayers(
+  query: string
+): Promise<SteamProfileInfo[]> {
+  const q = query.trim();
+  if (q.length < 2) return [];
+  try {
+    const res = await fetch(
+      `${API_BASE}/v1/players/steam-search?search_query=${encodeURIComponent(q)}`,
+      { next: { revalidate: 300 } }
+    );
+    if (!res.ok) return [];
+    const data = await res.json();
+    return Array.isArray(data) ? data.slice(0, 8) : [];
+  } catch {
+    return [];
+  }
+}
+
+export interface PlayerRankResponse {
+  badge: number;
+  rank: number;
+  subrank: number;
+}
+
+export async function fetchPlayerRank(
+  accountId: number
+): Promise<PlayerRankResponse | null> {
+  try {
+    const res = await fetch(`${API_BASE}/v1/players/${accountId}/rank`, {
+      next: { revalidate: 600 },
+    });
+    if (!res.ok) return null;
+    return res.json();
+  } catch {
+    return null;
+  }
+}
+
+export interface MateStatRow {
+  mate_id: number;
+  wins: number;
+  matches_played: number;
+}
+
+export async function fetchPlayerMateStats(
+  accountId: number
+): Promise<MateStatRow[]> {
+  try {
+    const res = await fetch(`${API_BASE}/v1/players/${accountId}/mate-stats`, {
+      next: { revalidate: 600 },
+    });
+    if (!res.ok) return [];
+    const data = await res.json();
+    return Array.isArray(data) ? data : [];
+  } catch {
+    return [];
+  }
+}
+
+export interface EnemyStatRow {
+  enemy_id: number;
+  wins: number;
+  matches_played: number;
+}
+
+export async function fetchPlayerEnemyStats(
+  accountId: number
+): Promise<EnemyStatRow[]> {
+  try {
+    const res = await fetch(`${API_BASE}/v1/players/${accountId}/enemy-stats`, {
+      next: { revalidate: 600 },
+    });
+    if (!res.ok) return [];
+    const data = await res.json();
+    return Array.isArray(data) ? data : [];
+  } catch {
+    return [];
+  }
+}
+
+export interface HeroSynergyRow {
+  hero_id1: number;
+  hero_id2: number;
+  wins: number;
+  matches_played: number;
+}
+
+export async function fetchHeroSynergies(
+  minBadge = 80
+): Promise<HeroSynergyRow[]> {
+  try {
+    const res = await fetch(
+      `${API_BASE}/v1/analytics/hero-synergy-stats?min_average_badge=${minBadge}`,
+      { next: { revalidate: 3600 } }
+    );
+    if (!res.ok) return [];
+    const data = await res.json();
+    return Array.isArray(data) ? data : [];
+  } catch {
+    return [];
+  }
+}
+
+export interface ActiveMatchPlayer {
+  account_id: number;
+  team: number;
+  hero_id: number;
+  abandoned?: boolean | null;
+}
+
+export interface ActiveMatchRow {
+  match_id: number;
+  start_time: number;
+  players: ActiveMatchPlayer[];
+}
+
+export async function fetchActiveMatches(): Promise<ActiveMatchRow[]> {
+  try {
+    const res = await fetch(`${API_BASE}/v1/matches/active`, {
+      next: { revalidate: 30 },
+    });
+    if (!res.ok) return [];
+    const data = await res.json();
+    return Array.isArray(data) ? data : [];
+  } catch {
+    return [];
+  }
+}
+
 // Well-known public Deadlock account with rich stored match history for 1-click Demo
 export const DEMO_ACCOUNT_ID = 29436163;

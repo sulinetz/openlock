@@ -17,6 +17,9 @@ const jost = Jost({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(
+    process.env.NEXT_PUBLIC_SITE_URL || "https://openlock-five.vercel.app"
+  ),
   title: "OpenLock — 100% Бесплатный AI-тренер и аналитика Deadlock",
   description:
     "Открытый и полностью бесплатный аналог relock.gg для Deadlock: безлимитный разбор матчей, светофор ошибок, тренер, drills, билды, тир-лист и 2D-карта смертей.",

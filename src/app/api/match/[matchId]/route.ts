@@ -88,6 +88,8 @@ export async function GET(
         targetSteam?.avatarfull || targetSteam?.avatarmedium || null,
       winningTeam: metadata.match_info.winning_team,
       durationSec: metadata.match_info.duration_s,
+      averageBadgeTeam0: metadata.match_info.average_badge_team0 ?? null,
+      averageBadgeTeam1: metadata.match_info.average_badge_team1 ?? null,
       analysis,
       scoreboard,
     });

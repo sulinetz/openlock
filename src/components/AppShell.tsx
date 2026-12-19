@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useState } from "react";
 import {
   Activity,
@@ -13,51 +13,43 @@ import {
   Download,
   Film,
   Flame,
+  GitMerge,
   LogIn,
   LogOut,
   Menu,
   MessageSquarePlus,
-  Search,
+  PlayCircle,
+  Radio,
   Sparkles,
   UserCheck,
   Users,
   X,
 } from "lucide-react";
 import { useApp } from "@/lib/app-context";
-import { normalizeSteamAccountId } from "@/lib/deadlock-api";
+import { PlayerSearchBox } from "./PlayerSearchBox";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const router = useRouter();
-  const { lang, setLang, t, session, activeAccountId, setActiveAccountId, logout } =
-    useApp();
+  const { lang, setLang, t, session, activeAccountId, logout } = useApp();
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [quickId, setQuickId] = useState("");
 
   const navItems = [
     { href: "/", label: t("Главная", "Home"), icon: Flame },
     { href: "/profile", label: t("Мои матчи", "Matches"), icon: Activity },
+    { href: "/live", label: t("Live-сканер", "Live Match"), icon: Radio },
     { href: "/coach", label: t("Тренер", "Coach"), icon: Sparkles },
     { href: "/drills", label: t("Тренировка", "Drills"), icon: Crosshair },
     { href: "/style", label: t("Стиль игры", "Play Style"), icon: Compass },
     { href: "/builds", label: t("Билды героев", "Hero Builds"), icon: BookOpen },
+    { href: "/synergies", label: t("Синергии дуо", "Duo Synergies"), icon: GitMerge },
     { href: "/tier-list", label: t("Тир-лист", "Tier List"), icon: BarChart3 },
+    { href: "/replay", label: t("2D-Реплей плеер", "2D Replay"), icon: PlayCircle },
     { href: "/highlights", label: t("Хайлайты", "Highlights"), icon: Film },
     { href: "/friends", label: t("Друзья", "Friends"), icon: Users },
     { href: "/teammates", label: t("Тиммейты (LFG)", "Teammates"), icon: UserCheck },
-    { href: "/uploader", label: t("Аплоадер (0 ₽)", "Free Uploader"), icon: Download },
+    { href: "/uploader", label: t("Аплоадер (.exe)", "Desktop Uploader"), icon: Download },
     { href: "/feedback", label: t("Обращения", "Feedback"), icon: MessageSquarePlus },
   ];
-
-  const handleQuickLookup = (e: React.FormEvent) => {
-    e.preventDefault();
-    const id = normalizeSteamAccountId(quickId);
-    if (!id) return;
-    setActiveAccountId(id);
-    setQuickId("");
-    setMobileOpen(false);
-    router.push(`/profile?account=${id}`);
-  };
 
   const sidebarContent = (
     <div className="flex h-full flex-col justify-between p-4">
@@ -81,17 +73,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         </Link>
 
-        {/* Quick Steam ID Lookup */}
-        <form onSubmit={handleQuickLookup} className="relative">
-          <Search className="w-3.5 h-3.5 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2" />
-          <input
-            type="text"
-            value={quickId}
-            onChange={(e) => setQuickId(e.target.value)}
-            placeholder={t("Steam ID / Account ID...", "Steam ID / Account ID...")}
-            className="w-full rounded-lg bg-[#12100e] border border-[#322c23] pl-8 pr-3 py-2 text-xs text-stone-100 placeholder:text-stone-500 focus:outline-none focus:border-amber-500/70"
-          />
-        </form>
+        {/* Quick Nickname or Steam ID Lookup */}
+        <PlayerSearchBox compact />
 
         {/* Navigation */}
         <nav className="space-y-1">

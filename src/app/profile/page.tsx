@@ -9,20 +9,35 @@ import {
   Clock,
   Loader2,
   Sparkles,
+  Swords,
   TrendingUp,
+  Users,
 } from "lucide-react";
 import { useApp } from "@/lib/app-context";
 import type {
   PlayerHeroStatRow,
   PlayerMatchSummary,
+  PlayerRankResponse,
   SteamProfileInfo,
 } from "@/lib/deadlock-api";
 import { getHero } from "@/lib/heroes";
 import { HeroAvatar } from "@/components/HeroAvatar";
+import { RankBadge } from "@/components/RankBadge";
+
+interface PeerRow {
+  accountId: number;
+  personaName: string;
+  avatar: string;
+  wins: number;
+  matches: number;
+}
 
 interface PlayerPayload {
   accountId: number;
   steamProfile?: SteamProfileInfo | null;
+  rank?: PlayerRankResponse | null;
+  topMates?: PeerRow[];
+  topNemeses?: PeerRow[];
   matches: PlayerMatchSummary[];
   heroStats: PlayerHeroStatRow[];
 }
@@ -129,9 +144,12 @@ function ProfileContent() {
             <div className="text-xs font-semibold uppercase tracking-wider text-amber-400">
               {t("Профиль игрока · Безлимитный разбор", "Player Profile · Unlimited Analysis")}
             </div>
-            <h1 className="text-2xl sm:text-3xl font-bold text-stone-100 mt-1">
-              {data.steamProfile?.personaname || `Account #${data.accountId}`}
-            </h1>
+            <div className="flex flex-wrap items-center gap-3 mt-1">
+              <h1 className="text-2xl sm:text-3xl font-bold text-stone-100">
+                {data.steamProfile?.personaname || `Account #${data.accountId}`}
+              </h1>
+              <RankBadge badge={data.rank?.badge} size="md" />
+            </div>
             <p className="text-xs text-stone-400 mt-1">
               ID: {data.accountId} ·{" "}
               {t(
@@ -228,6 +246,100 @@ function ProfileContent() {
               );
             })}
           </div>
+        </section>
+      )}
+
+      {/* Top Duo Teammates & Nemeses */}
+      {((data.topMates && data.topMates.length > 0) ||
+        (data.topNemeses && data.topNemeses.length > 0)) && (
+        <section className="grid md:grid-cols-2 gap-4">
+          {data.topMates && data.topMates.length > 0 && (
+            <div className="card p-5 space-y-3">
+              <h2 className="font-bold text-sm text-emerald-300 flex items-center gap-2">
+                <Users className="h-4 w-4" />
+                {t("Лучшие тиммейты (Совместные игры)", "Top Duo / Party Teammates")}
+              </h2>
+              <div className="space-y-2">
+                {data.topMates.map((m) => {
+                  const mWr = ((m.wins / Math.max(m.matches, 1)) * 100).toFixed(0);
+                  return (
+                    <Link
+                      key={m.accountId}
+                      href={`/profile?account=${m.accountId}`}
+                      className="flex items-center justify-between rounded-lg bg-[#12100e] border border-[#2a241d] hover:border-emerald-500/40 px-3 py-2 text-xs transition-colors"
+                    >
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        {m.avatar ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={m.avatar}
+                            alt={m.personaName}
+                            className="h-7 w-7 rounded-md object-cover border border-white/10 shrink-0"
+                          />
+                        ) : null}
+                        <span className="font-semibold text-stone-100 truncate">
+                          {m.personaName}
+                        </span>
+                      </div>
+                      <div className="text-right shrink-0">
+                        <span className="font-bold text-emerald-400">{mWr}% WR</span>
+                        <span className="text-stone-500 ml-2">
+                          ({m.wins}W / {m.matches}G)
+                        </span>
+                      </div>
+                    </Link>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {data.topNemeses && data.topNemeses.length > 0 && (
+            <div className="card p-5 space-y-3">
+              <h2 className="font-bold text-sm text-red-400 flex items-center gap-2">
+                <Swords className="h-4 w-4" />
+                {t("Частые соперники (Заклятые враги)", "Frequent Opponents & Nemeses")}
+              </h2>
+              <div className="space-y-2">
+                {data.topNemeses.map((e) => {
+                  const eWr = ((e.wins / Math.max(e.matches, 1)) * 100).toFixed(0);
+                  return (
+                    <Link
+                      key={e.accountId}
+                      href={`/profile?account=${e.accountId}`}
+                      className="flex items-center justify-between rounded-lg bg-[#12100e] border border-[#2a241d] hover:border-red-500/40 px-3 py-2 text-xs transition-colors"
+                    >
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        {e.avatar ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={e.avatar}
+                            alt={e.personaName}
+                            className="h-7 w-7 rounded-md object-cover border border-white/10 shrink-0"
+                          />
+                        ) : null}
+                        <span className="font-semibold text-stone-100 truncate">
+                          {e.personaName}
+                        </span>
+                      </div>
+                      <div className="text-right shrink-0">
+                        <span
+                          className={`font-bold ${
+                            Number(eWr) >= 50 ? "text-emerald-400" : "text-red-400"
+                          }`}
+                        >
+                          {eWr}% WR
+                        </span>
+                        <span className="text-stone-500 ml-2">
+                          ({e.wins}W / {e.matches}G)
+                        </span>
+                      </div>
+                    </Link>
+                  );
+                })}
+              </div>
+            </div>
+          )}
         </section>
       )}
 

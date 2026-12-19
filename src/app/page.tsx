@@ -22,24 +22,25 @@ import {
 import { useApp } from "@/lib/app-context";
 import {
   DEMO_ACCOUNT_ID,
-  normalizeSteamAccountId,
   type PlayerMatchSummary,
+  type PlayerRankResponse,
 } from "@/lib/deadlock-api";
 import type { CoachGoal } from "@/lib/coach-engine";
 import { FEATURED_HERO_IDS, getHero } from "@/lib/heroes";
 import { HeroAvatar } from "@/components/HeroAvatar";
+import { RankBadge } from "@/components/RankBadge";
+import { PlayerSearchBox } from "@/components/PlayerSearchBox";
 
 interface DashboardSummary {
   matches: PlayerMatchSummary[];
   goals: CoachGoal[];
+  rank?: PlayerRankResponse | null;
 }
 
 export default function HomePage() {
   const { lang, t, session, setActiveAccountId } = useApp();
   const router = useRouter();
-  const [steamInput, setSteamInput] = useState("");
   const [matchInput, setMatchInput] = useState("");
-  const [error, setError] = useState("");
   const [dash, setDash] = useState<DashboardSummary | null>(null);
   const [dashLoading, setDashLoading] = useState(false);
 
@@ -57,6 +58,7 @@ export default function HomePage() {
           setDash({
             matches: Array.isArray(d.matches) ? d.matches : [],
             goals: Array.isArray(d.goals) ? d.goals : [],
+            rank: d.rank ?? null,
           });
         }
       })
@@ -68,23 +70,6 @@ export default function HomePage() {
       cancelled = true;
     };
   }, [session?.accountId]);
-
-  const handleSearch = (e: React.FormEvent) => {
-    e.preventDefault();
-    const id = normalizeSteamAccountId(steamInput);
-    if (!id) {
-      setError(
-        t(
-          "Введите числовой Steam64 ID или Account ID (например, 29436163)",
-          "Enter a numeric Steam64 ID or Account ID (e.g. 29436163)"
-        )
-      );
-      return;
-    }
-    setError("");
-    setActiveAccountId(id);
-    router.push(`/profile?account=${id}`);
-  };
 
   const handleMatchLookup = (e: React.FormEvent) => {
     e.preventDefault();
@@ -153,9 +138,12 @@ export default function HomePage() {
                     <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
                     {t("Steam подключён · Безлимитный доступ", "Steam Connected · Unlimited Access")}
                   </div>
-                  <h1 className="text-2xl sm:text-3xl font-bold text-stone-100 mt-1.5">
-                    {session.personaName || `Player #${session.accountId}`}
-                  </h1>
+                  <div className="flex flex-wrap items-center gap-2.5 mt-1.5">
+                    <h1 className="text-2xl sm:text-3xl font-bold text-stone-100">
+                      {session.personaName || `Player #${session.accountId}`}
+                    </h1>
+                    <RankBadge badge={dash?.rank?.badge} size="md" />
+                  </div>
                   <p className="text-xs text-stone-400 font-mono">
                     Account ID: {session.accountId}
                   </p>
@@ -390,34 +378,16 @@ export default function HomePage() {
             </button>
           </div>
 
-          {/* Direct Steam ID Lookup */}
-          <form onSubmit={handleSearch} className="mt-6 max-w-xl">
+          {/* Direct Nickname or Steam ID Lookup */}
+          <div className="mt-6 max-w-xl">
             <label className="block text-xs text-stone-400 mb-1.5">
               {t(
-                "Или посмотрите любой профиль без входа (Steam64 ID или Account ID):",
-                "Or inspect any player without signing in (Steam64 ID or Account ID):"
+                "Или найди любого игрока по никнейму / Steam ID без входа:",
+                "Or find any player by nickname / Steam ID without signing in:"
               )}
             </label>
-            <div className="flex gap-2">
-              <div className="relative flex-1">
-                <Search className="h-4 w-4 text-stone-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                <input
-                  type="text"
-                  value={steamInput}
-                  onChange={(e) => setSteamInput(e.target.value)}
-                  placeholder="29436163 / 76561197989701891"
-                  className="w-full rounded-xl bg-[#12100e] border border-[#322c23] pl-10 pr-4 py-2.5 text-sm text-stone-100 placeholder:text-stone-500 focus:outline-none focus:border-amber-500"
-                />
-              </div>
-              <button
-                type="submit"
-                className="rounded-xl bg-stone-100 hover:bg-white text-stone-950 font-semibold px-4 py-2.5 text-sm transition-colors"
-              >
-                {t("Разобрать", "Analyze")}
-              </button>
-            </div>
-            {error && <p className="text-xs text-red-400 mt-1.5">{error}</p>}
-          </form>
+            <PlayerSearchBox />
+          </div>
         </section>
       )}
 
