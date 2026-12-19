@@ -8,6 +8,7 @@ import { getHero } from "@/lib/heroes";
 import { HeroAvatar } from "@/components/HeroAvatar";
 import { detectBehaviorPatterns } from "@/lib/player-patterns";
 import { PatternBadges } from "@/components/PatternBadges";
+import { DeathPatternsCard } from "@/components/DeathPatternsCard";
 
 export default function PlayStylePage() {
   const { lang, t, activeAccountId } = useApp();
@@ -154,6 +155,9 @@ export default function PlayStylePage() {
           </div>
         </section>
       )}
+
+      {/* 10-Game Aggregated Death Pattern Audit & Heatmap */}
+      <DeathPatternsCard />
 
       {/* 4 Pillars */}
       <div className="grid sm:grid-cols-2 gap-4">

@@ -9,6 +9,7 @@ import type { HeroStatRow, PlayerHeroStatRow } from "@/lib/deadlock-api";
 import { evaluateHeroMastery } from "@/lib/hero-coach";
 import { getHero } from "@/lib/heroes";
 import { HeroAvatar } from "@/components/HeroAvatar";
+import { DeathPatternsCard } from "@/components/DeathPatternsCard";
 
 export default function CoachPage() {
   const { lang, t, activeAccountId } = useApp();
@@ -158,6 +159,9 @@ export default function CoachPage() {
           })}
         </div>
       )}
+
+      {/* 10-Game Aggregated Death Pattern Audit & Heatmap */}
+      <DeathPatternsCard />
 
       {/* Per-Hero Personal Coach Grid */}
       {heroStats.length > 0 && (
