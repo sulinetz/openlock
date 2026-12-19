@@ -1,36 +1,36 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# OpenLock — 100% Free & Open-Source Deadlock Coach
 
-## Getting Started
+Open-source, completely free Deadlock match analytics and personal coaching platform powered by [`deadlock-api.com`](https://deadlock-api.com).
 
-First, run the development server:
+## Features (All 100% Free, Zero Limits)
+- **Unlimited Match Analysis (`/match/[matchId]`):** Compares your match against Oracle+ hero benchmarks, highlights the **Main Mistake of the Match**, shows a **Traffic-Light («Светофор»)** breakdown (Farm, Deaths, Combat, Objectives, Item Timings), plots a **Souls Timeline**, and renders a **2D Death Map**.
+- **Personal Coach (`/coach`) & Training Drills (`/drills`):** Automatically turns recurring mistakes from your last 10 matches into tracked goals and practice drills.
+- **Play Style & All-Hero Progress (`/style`):** Full hero pool progress unlocked for free.
+- **Live Hero Tier List (`/tier-list`) & Hero Builds (`/builds`):** Live Oracle+ winrates, copyable in-game build IDs, and average item purchase timings.
+- **Friends Leaderboard (`/friends`) & LFG Teammates (`/teammates`).**
+- **Free Local Match Uploader (`scripts/uploader.mjs`):** Read-only Steam `httpcache` watcher that submits fresh match salts to `deadlock-api.com` right after your game ends.
+- **Steam OpenID 2.0 Login + Instant Steam ID Lookup** (RU / EN bilingual UI).
+
+## Quick Start
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Optional Environment Variables
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Copy `.env.example` to `.env.local`:
+- `SESSION_SECRET` — random string for signing Steam OpenID session cookies.
+- `STEAM_API_KEY` — optional Steam Web API key for fetching Steam display names & avatars (Steam OpenID login works even without it).
 
-## Learn More
+## Free Local Match Uploader
 
-To learn more about Next.js, take a look at the following resources:
+```bash
+node scripts/uploader.mjs
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Disclaimer
+OpenLock is a community open-source project and is not affiliated with Valve Corporation. Deadlock is a trademark of Valve Corporation.

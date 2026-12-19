@@ -1,0 +1,256 @@
+const API_BASE = "https://api.deadlock-api.com";
+
+export interface HeroStatRow {
+  hero_id: number;
+  wins: number;
+  losses: number;
+  matches: number;
+  total_kills: number;
+  total_deaths: number;
+  total_assists: number;
+  total_net_worth: number;
+  total_last_hits: number;
+  total_denies: number;
+  total_player_damage: number;
+  total_player_damage_taken: number;
+  total_boss_damage: number;
+  total_creep_damage: number;
+  total_neutral_damage: number;
+  total_shots_hit: number;
+  total_shots_missed: number;
+}
+
+export interface ItemStatRow {
+  item_id: number;
+  wins: number;
+  losses: number;
+  matches: number;
+  players: number;
+  avg_buy_time_s: number;
+  avg_sell_time_s: number;
+  avg_buy_time_relative: number;
+  sold: number;
+}
+
+export interface HeroBuildEntry {
+  hero_build: {
+    hero_id: number;
+    hero_build_id: number;
+    author_account_id: number;
+    last_updated_timestamp: number;
+    name: string;
+    description?: string;
+    details?: {
+      mod_categories?: Array<{
+        name: string;
+        description?: string;
+        mods?: Array<{ ability_id: number; annotation?: string }>;
+      }>;
+    };
+  };
+  num_favorites?: number;
+  num_ignores?: number;
+  num_reports?: number;
+  num_weekly_favorites?: number;
+}
+
+export interface PlayerMatchSummary {
+  account_id: number;
+  match_id: number;
+  hero_id: number;
+  hero_level: number;
+  start_time: number;
+  game_mode: number;
+  match_mode: number;
+  player_team: number;
+  player_kills: number;
+  player_deaths: number;
+  player_assists: number;
+  denies: number;
+  net_worth: number;
+  last_hits: number;
+  match_duration_s: number;
+  match_result: number; // 0 = team 0 won, 1 = team 1 won
+}
+
+export interface PlayerHeroStatRow {
+  account_id: number;
+  hero_id: number;
+  matches_played: number;
+  last_played: number;
+  time_played: number;
+  wins: number;
+  ending_level: number;
+  kills: number;
+  deaths: number;
+  assists: number;
+  total_player_damage: number;
+  total_player_damage_taken: number;
+  total_boss_damage: number;
+  total_creep_damage: number;
+  total_neutral_damage: number;
+  denies_per_match: number;
+  kills_per_min: number;
+  deaths_per_min: number;
+  assists_per_min: number;
+  networth_per_min: number;
+  last_hits_per_min: number;
+  damage_per_min: number;
+}
+
+export interface MatchDeathDetail {
+  game_time_s: number;
+  time_to_kill_s: number;
+  killer_player_slot: number;
+  death_pos: { x: number; y: number; z: number };
+  killer_pos?: { x: number; y: number; z: number };
+  death_duration_s: number;
+}
+
+export interface MatchPlayerStatSnapshot {
+  time_stamp_s: number;
+  net_worth: number;
+  kills: number;
+  deaths: number;
+  assists: number;
+  creep_kills: number;
+  neutral_kills: number;
+  possible_creeps: number;
+  player_damage: number;
+  boss_damage: number;
+  creep_damage: number;
+  denies: number;
+  player_healing: number;
+  player_damage_taken: number;
+  shots_hit: number;
+  shots_missed: number;
+  hero_bullets_hit: number;
+  hero_bullets_hit_crit: number;
+  gold_death_loss: number;
+  gold_denied: number;
+}
+
+export interface MatchItemPurchase {
+  game_time_s: number;
+  item_id: number;
+  upgrade_id: number;
+  sold_time_s: number;
+  flags: number;
+}
+
+export interface MatchMetadataPlayer {
+  account_id: number;
+  player_slot: number;
+  team: number;
+  hero_id: number;
+  kills: number;
+  deaths: number;
+  assists: number;
+  net_worth: number;
+  last_hits: number;
+  denies: number;
+  level: number;
+  assigned_lane?: number;
+  death_details?: MatchDeathDetail[];
+  items?: MatchItemPurchase[];
+  stats?: MatchPlayerStatSnapshot[];
+}
+
+export interface MatchMetadataResponse {
+  match_info: {
+    match_id?: number;
+    duration_s: number;
+    winning_team: number;
+    start_time?: number;
+    average_badge_team0?: number;
+    average_badge_team1?: number;
+    players: MatchMetadataPlayer[];
+  };
+}
+
+export function normalizeSteamAccountId(input: string): number | null {
+  const cleaned = input.trim();
+  if (!/^\d+$/.test(cleaned)) return null;
+  try {
+    const big = BigInt(cleaned);
+    const STEAM64_BASE = BigInt("76561197960265728");
+    if (big > STEAM64_BASE) {
+      const id32 = Number(big - STEAM64_BASE);
+      return Number.isSafeInteger(id32) && id32 > 0 ? id32 : null;
+    }
+    const id = Number(big);
+    return Number.isSafeInteger(id) && id > 0 ? id : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function fetchHeroStats(minBadge?: number): Promise<HeroStatRow[]> {
+  const qs = minBadge ? `?min_average_badge=${minBadge}` : "";
+  const res = await fetch(`${API_BASE}/v1/analytics/hero-stats${qs}`, {
+    next: { revalidate: 3600 },
+  });
+  if (!res.ok) throw new Error(`hero-stats failed: ${res.status}`);
+  return res.json();
+}
+
+export async function fetchItemStats(
+  heroId: number,
+  minBadge = 80
+): Promise<ItemStatRow[]> {
+  const res = await fetch(
+    `${API_BASE}/v1/analytics/item-stats?hero_id=${heroId}&min_average_badge=${minBadge}`,
+    { next: { revalidate: 3600 } }
+  );
+  if (!res.ok) return [];
+  return res.json();
+}
+
+export async function fetchHeroBuilds(
+  heroId: number,
+  limit = 8
+): Promise<HeroBuildEntry[]> {
+  const res = await fetch(
+    `${API_BASE}/v1/builds?hero_id=${heroId}&limit=${limit}&sort_by=favorites`,
+    { next: { revalidate: 3600 } }
+  );
+  if (!res.ok) return [];
+  return res.json();
+}
+
+export async function fetchPlayerMatchHistory(
+  accountId: number
+): Promise<PlayerMatchSummary[]> {
+  const res = await fetch(
+    `${API_BASE}/v1/players/${accountId}/match-history?only_stored_history=true`,
+    { next: { revalidate: 120 } }
+  );
+  if (!res.ok) return [];
+  const data = await res.json();
+  return Array.isArray(data) ? data : [];
+}
+
+export async function fetchPlayerHeroStats(
+  accountId: number
+): Promise<PlayerHeroStatRow[]> {
+  const res = await fetch(
+    `${API_BASE}/v1/players/hero-stats?account_ids=${accountId}`,
+    { next: { revalidate: 300 } }
+  );
+  if (!res.ok) return [];
+  const data = await res.json();
+  return Array.isArray(data) ? data : [];
+}
+
+export async function fetchMatchMetadata(
+  matchId: number
+): Promise<MatchMetadataResponse | null> {
+  const res = await fetch(`${API_BASE}/v1/matches/${matchId}/metadata`, {
+    next: { revalidate: 86400 },
+  });
+  if (!res.ok) return null;
+  return res.json();
+}
+
+// Well-known public Deadlock account with rich stored match history for 1-click Demo
+export const DEMO_ACCOUNT_ID = 29436163;
