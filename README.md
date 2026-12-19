@@ -9,6 +9,7 @@
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-22C55E?style=for-the-badge)](LICENSE)
 [![Cost: $0 Forever](https://img.shields.io/badge/Price-0_₽_Forever-F59E0B?style=for-the-badge)](#почему-openlock-полностью-бесплатный)
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fsulinetz%2Fopenlock&env=SESSION_SECRET&envDescription=Random%20secret%20for%20Steam%20OpenID%20cookies)
 
 [Возможности](#-ключевые-возможности) • [Скриншоты](#-скриншоты-интерфейса) • [Архитектура](#-архитектура) • [Быстрый старт](#-быстрый-старт) • [Аплоадер матчей](#-бесплатный-локальный-аплоадер-матчей)
 
