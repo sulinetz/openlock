@@ -22,7 +22,7 @@ export const metadata: Metadata = {
   ),
   title: "OpenLock — 100% Бесплатный AI-тренер и аналитика Deadlock",
   description:
-    "Открытый и полностью бесплатный аналог relock.gg для Deadlock: безлимитный разбор матчей, светофор ошибок, тренер, drills, билды, тир-лист и 2D-карта смертей.",
+    "Бесплатный open-source AI-тренер и аналитика для Deadlock: безлимитный разбор матчей со «светофором» против Oracle+, 2D-реплеи, советник контр-закупки, Live-сканер лобби, синергии дуо, билды и тир-лист.",
 };
 
 export default function RootLayout({
