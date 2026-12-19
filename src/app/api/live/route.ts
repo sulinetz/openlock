@@ -1,11 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import {
   fetchActiveMatches,
+  fetchPlayerMatchHistory,
   fetchPlayerRank,
   fetchSteamProfiles,
   normalizeSteamAccountId,
   type ActiveMatchRow,
 } from "@/lib/deadlock-api";
+import { detectBehaviorPatterns } from "@/lib/player-patterns";
 
 async function fetchActiveByAccount(
   accountId: number
@@ -51,11 +53,20 @@ export async function GET(req: NextRequest) {
   let enrichedMatch = null;
   if (found) {
     const ids = found.players.map((p) => p.account_id);
-    const [steamMap, ranks] = await Promise.all([
+    const [steamMap, ranks, histories] = await Promise.all([
       fetchSteamProfiles(ids),
       Promise.all(ids.map((id) => fetchPlayerRank(id))),
+      Promise.all(ids.map((id) => fetchPlayerMatchHistory(id).catch(() => []))),
     ]);
     const rankMap = new Map(ids.map((id, i) => [id, ranks[i]?.badge ?? null]));
+    const patternMap = new Map(
+      ids.map((id, i) => {
+        const sorted = [...histories[i]].sort(
+          (a, b) => b.start_time - a.start_time
+        );
+        return [id, detectBehaviorPatterns(sorted).slice(0, 3)];
+      })
+    );
 
     enrichedMatch = {
       matchId: found.match_id,
@@ -71,6 +82,7 @@ export async function GET(req: NextRequest) {
         team: p.team,
         heroId: p.hero_id,
         badge: rankMap.get(p.account_id) ?? null,
+        patterns: patternMap.get(p.account_id) ?? [],
       })),
     };
   }

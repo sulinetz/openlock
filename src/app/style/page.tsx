@@ -6,9 +6,11 @@ import { useApp } from "@/lib/app-context";
 import type { PlayerHeroStatRow, PlayerMatchSummary } from "@/lib/deadlock-api";
 import { getHero } from "@/lib/heroes";
 import { HeroAvatar } from "@/components/HeroAvatar";
+import { detectBehaviorPatterns } from "@/lib/player-patterns";
+import { PatternBadges } from "@/components/PatternBadges";
 
 export default function PlayStylePage() {
-  const { t, activeAccountId } = useApp();
+  const { lang, t, activeAccountId } = useApp();
   const [matches, setMatches] = useState<PlayerMatchSummary[]>([]);
   const [heroStats, setHeroStats] = useState<PlayerHeroStatRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -88,6 +90,8 @@ export default function PlayStylePage() {
     },
   ];
 
+  const patterns = detectBehaviorPatterns(matches, heroStats);
+
   return (
     <div className="space-y-8 pb-12">
       <div>
@@ -105,6 +109,51 @@ export default function PlayStylePage() {
           )}
         </p>
       </div>
+
+      {/* Porofessor Behavior Patterns Detailed Breakdown */}
+      {patterns.length > 0 && (
+        <section className="card p-5 space-y-4">
+          <div>
+            <h2 className="text-base font-bold text-stone-100">
+              {t("Твои игровые паттерны поведения", "Detected Playstyle & Behavior Patterns")}
+            </h2>
+            <p className="text-xs text-stone-400 mt-0.5">
+              {t(
+                "Зелёные — сильные стороны, жёлтые — особенности стиля, красные — вредные привычки, которые тормозят рост ранга.",
+                "Green = strengths, amber = playstyle traits, red = habits costing you wins."
+              )}
+            </p>
+          </div>
+          <PatternBadges patterns={patterns} />
+          <div className="grid md:grid-cols-2 gap-3 pt-2">
+            {patterns.map((p) => (
+              <div
+                key={`detail-${p.id}`}
+                className={`rounded-xl bg-[#12100e] border p-3.5 space-y-1 text-xs ${
+                  p.tone === "good"
+                    ? "border-emerald-500/25"
+                    : p.tone === "bad"
+                      ? "border-red-500/30"
+                      : "border-amber-500/25"
+                }`}
+              >
+                <div className="font-bold text-stone-100">
+                  {lang === "ru" ? p.labelRu : p.labelEn}
+                </div>
+                <p className="text-stone-400">
+                  {lang === "ru" ? p.detailRu : p.detailEn}
+                </p>
+                {p.fixRu && (
+                  <p className="text-amber-300 pt-0.5">
+                    <b>{t("Совет: ", "Fix: ")}</b>
+                    {lang === "ru" ? p.fixRu : p.fixEn}
+                  </p>
+                )}
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* 4 Pillars */}
       <div className="grid sm:grid-cols-2 gap-4">

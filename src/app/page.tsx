@@ -22,17 +22,21 @@ import {
 import { useApp } from "@/lib/app-context";
 import {
   DEMO_ACCOUNT_ID,
+  type PlayerHeroStatRow,
   type PlayerMatchSummary,
   type PlayerRankResponse,
 } from "@/lib/deadlock-api";
 import type { CoachGoal } from "@/lib/coach-engine";
 import { FEATURED_HERO_IDS, getHero } from "@/lib/heroes";
+import { detectBehaviorPatterns } from "@/lib/player-patterns";
 import { HeroAvatar } from "@/components/HeroAvatar";
 import { RankBadge } from "@/components/RankBadge";
 import { PlayerSearchBox } from "@/components/PlayerSearchBox";
+import { PatternBadges } from "@/components/PatternBadges";
 
 interface DashboardSummary {
   matches: PlayerMatchSummary[];
+  heroStats: PlayerHeroStatRow[];
   goals: CoachGoal[];
   rank?: PlayerRankResponse | null;
 }
@@ -57,6 +61,7 @@ export default function HomePage() {
         if (!cancelled && d) {
           setDash({
             matches: Array.isArray(d.matches) ? d.matches : [],
+            heroStats: Array.isArray(d.heroStats) ? d.heroStats : [],
             goals: Array.isArray(d.goals) ? d.goals : [],
             rank: d.rank ?? null,
           });
@@ -110,6 +115,9 @@ export default function HomePage() {
         ).toFixed(1)
       : "—";
   const topGoal = dash?.goals?.[0] ?? null;
+  const myPatterns = dash
+    ? detectBehaviorPatterns(dash.matches, dash.heroStats)
+    : [];
 
   return (
     <div className="space-y-10 pb-12">
@@ -174,6 +182,13 @@ export default function HomePage() {
                 </Link>
               </div>
             </div>
+
+            {/* Porofessor Behavior Badges on Personal Dashboard */}
+            {myPatterns.length > 0 && (
+              <div className="mt-4">
+                <PatternBadges patterns={myPatterns} compact />
+              </div>
+            )}
 
             {/* Live Personal KPIs */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-6">

@@ -8,6 +8,7 @@ import { getHero } from "@/lib/heroes";
 import { HeroAvatar } from "@/components/HeroAvatar";
 import { RankBadge } from "@/components/RankBadge";
 import { PlayerSearchBox } from "@/components/PlayerSearchBox";
+import type { BehaviorPattern } from "@/lib/player-patterns";
 
 interface LivePlayer {
   accountId: number;
@@ -16,6 +17,7 @@ interface LivePlayer {
   team: number;
   heroId: number;
   badge: number | null;
+  patterns?: BehaviorPattern[];
 }
 
 interface LivePayload {
@@ -34,7 +36,7 @@ interface LivePayload {
 }
 
 export default function LiveMatchScannerPage() {
-  const { t, activeAccountId } = useApp();
+  const { lang, t, activeAccountId } = useApp();
   const [targetAccount, setTargetAccount] = useState<number>(activeAccountId);
   const [selectedMatchId, setSelectedMatchId] = useState<number | null>(null);
   const [data, setData] = useState<LivePayload | null>(null);
@@ -163,20 +165,40 @@ export default function LiveMatchScannerPage() {
                       <Link
                         key={p.accountId}
                         href={`/profile?account=${p.accountId}`}
-                        className="flex items-center justify-between gap-2 rounded-lg bg-[#12100e] border border-[#2c261f] hover:border-amber-500/40 px-3 py-2 text-xs transition-colors"
+                        className="block rounded-lg bg-[#12100e] border border-[#2c261f] hover:border-amber-500/40 px-3 py-2.5 text-xs transition-colors space-y-2"
                       >
-                        <div className="flex items-center gap-2.5 min-w-0">
-                          <HeroAvatar heroId={p.heroId} size="sm" />
-                          <div className="min-w-0">
-                            <div className="font-bold text-stone-100 truncate">
-                              {hero.name}
-                            </div>
-                            <div className="text-[11px] text-stone-400 truncate">
-                              {p.personaName}
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <HeroAvatar heroId={p.heroId} size="sm" />
+                            <div className="min-w-0">
+                              <div className="font-bold text-stone-100 truncate">
+                                {hero.name}
+                              </div>
+                              <div className="text-[11px] text-stone-400 truncate">
+                                {p.personaName}
+                              </div>
                             </div>
                           </div>
+                          <RankBadge badge={p.badge} size="sm" />
                         </div>
-                        <RankBadge badge={p.badge} size="sm" />
+                        {p.patterns && p.patterns.length > 0 && (
+                          <div className="flex flex-wrap gap-1">
+                            {p.patterns.map((pat) => (
+                              <span
+                                key={pat.id}
+                                className={`text-[10px] font-semibold px-1.5 py-0.5 rounded border ${
+                                  pat.tone === "good"
+                                    ? "bg-emerald-500/15 text-emerald-300 border-emerald-500/30"
+                                    : pat.tone === "bad"
+                                      ? "bg-red-500/15 text-red-300 border-red-500/30"
+                                      : "bg-amber-500/15 text-amber-300 border-amber-500/30"
+                                }`}
+                              >
+                                {lang === "ru" ? pat.labelRu : pat.labelEn}
+                              </span>
+                            ))}
+                          </div>
+                        )}
                       </Link>
                     );
                   })}

@@ -15,6 +15,8 @@ import { getHero } from "@/lib/heroes";
 import { HeroAvatar } from "@/components/HeroAvatar";
 import { RankBadge } from "@/components/RankBadge";
 import { PlayerSearchBox } from "@/components/PlayerSearchBox";
+import { PatternBadges } from "@/components/PatternBadges";
+import { detectBehaviorPatterns } from "@/lib/player-patterns";
 
 interface PlayerData {
   accountId: number;
@@ -185,29 +187,35 @@ export default function ComparePlayersPage() {
           </div>
           <PlayerSearchBox compact onSelect={(id) => setLeftId(id)} />
           {left && (
-            <div className="flex items-center justify-between pt-2">
-              <Link
-                href={`/profile?account=${left.accountId}`}
-                className="flex items-center gap-3 group"
-              >
-                {left.steamProfile?.avatarmedium && (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={left.steamProfile.avatarmedium}
-                    alt={left.steamProfile.personaname}
-                    className="h-10 w-10 rounded-xl border border-amber-500/40 object-cover"
-                  />
-                )}
-                <div>
-                  <div className="font-bold text-stone-100 group-hover:text-amber-300">
-                    {left.steamProfile?.personaname || `#${left.accountId}`}
+            <div className="space-y-2.5 pt-2">
+              <div className="flex items-center justify-between">
+                <Link
+                  href={`/profile?account=${left.accountId}`}
+                  className="flex items-center gap-3 group"
+                >
+                  {left.steamProfile?.avatarmedium && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={left.steamProfile.avatarmedium}
+                      alt={left.steamProfile.personaname}
+                      className="h-10 w-10 rounded-xl border border-amber-500/40 object-cover"
+                    />
+                  )}
+                  <div>
+                    <div className="font-bold text-stone-100 group-hover:text-amber-300">
+                      {left.steamProfile?.personaname || `#${left.accountId}`}
+                    </div>
+                    <div className="text-[11px] font-mono text-stone-500">
+                      #{left.accountId}
+                    </div>
                   </div>
-                  <div className="text-[11px] font-mono text-stone-500">
-                    #{left.accountId}
-                  </div>
-                </div>
-              </Link>
-              <RankBadge badge={left.rank?.badge} size="sm" />
+                </Link>
+                <RankBadge badge={left.rank?.badge} size="sm" />
+              </div>
+              <PatternBadges
+                patterns={detectBehaviorPatterns(left.matches, left.heroStats).slice(0, 5)}
+                compact
+              />
             </div>
           )}
         </div>
@@ -218,29 +226,35 @@ export default function ComparePlayersPage() {
           </div>
           <PlayerSearchBox compact onSelect={(id) => setRightId(id)} />
           {right && (
-            <div className="flex items-center justify-between pt-2">
-              <Link
-                href={`/profile?account=${right.accountId}`}
-                className="flex items-center gap-3 group"
-              >
-                {right.steamProfile?.avatarmedium && (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={right.steamProfile.avatarmedium}
-                    alt={right.steamProfile.personaname}
-                    className="h-10 w-10 rounded-xl border border-sky-500/40 object-cover"
-                  />
-                )}
-                <div>
-                  <div className="font-bold text-stone-100 group-hover:text-sky-300">
-                    {right.steamProfile?.personaname || `#${right.accountId}`}
+            <div className="space-y-2.5 pt-2">
+              <div className="flex items-center justify-between">
+                <Link
+                  href={`/profile?account=${right.accountId}`}
+                  className="flex items-center gap-3 group"
+                >
+                  {right.steamProfile?.avatarmedium && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={right.steamProfile.avatarmedium}
+                      alt={right.steamProfile.personaname}
+                      className="h-10 w-10 rounded-xl border border-sky-500/40 object-cover"
+                    />
+                  )}
+                  <div>
+                    <div className="font-bold text-stone-100 group-hover:text-sky-300">
+                      {right.steamProfile?.personaname || `#${right.accountId}`}
+                    </div>
+                    <div className="text-[11px] font-mono text-stone-500">
+                      #{right.accountId}
+                    </div>
                   </div>
-                  <div className="text-[11px] font-mono text-stone-500">
-                    #{right.accountId}
-                  </div>
-                </div>
-              </Link>
-              <RankBadge badge={right.rank?.badge} size="sm" />
+                </Link>
+                <RankBadge badge={right.rank?.badge} size="sm" />
+              </div>
+              <PatternBadges
+                patterns={detectBehaviorPatterns(right.matches, right.heroStats).slice(0, 5)}
+                compact
+              />
             </div>
           )}
         </div>

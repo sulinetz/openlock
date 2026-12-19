@@ -24,6 +24,8 @@ import { getHero } from "@/lib/heroes";
 import { HeroAvatar } from "@/components/HeroAvatar";
 import { RankBadge } from "@/components/RankBadge";
 import { ProfileAnalyticsCharts } from "@/components/ProfileAnalyticsCharts";
+import { PatternBadges } from "@/components/PatternBadges";
+import { detectBehaviorPatterns } from "@/lib/player-patterns";
 
 interface PeerRow {
   accountId: number;
@@ -125,6 +127,7 @@ function ProfileContent() {
           data.matches.length
         ).toFixed(1)
       : "0";
+  const patterns = detectBehaviorPatterns(data.matches, data.heroStats);
 
   return (
     <div className="space-y-8 pb-12">
@@ -177,6 +180,24 @@ function ProfileContent() {
           </Link>
         </div>
       </div>
+
+      {/* Porofessor-style Behavior Patterns */}
+      {patterns.length > 0 && (
+        <section className="card p-5 space-y-2.5">
+          <div className="flex items-center justify-between">
+            <h2 className="text-xs font-bold uppercase tracking-wider text-stone-400">
+              {t(
+                "Паттерны поведения игрока (нажми на бейдж для подробностей)",
+                "Player Behavior Patterns (click any badge for details)"
+              )}
+            </h2>
+            <span className="text-[11px] text-stone-500">
+              {patterns.length} {t("тегов", "tags")}
+            </span>
+          </div>
+          <PatternBadges patterns={patterns} />
+        </section>
+      )}
 
       {/* KPIs */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
