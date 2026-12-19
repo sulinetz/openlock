@@ -52,13 +52,15 @@ function ReplayPlayerContent() {
   const { t } = useApp();
   const searchParams = useSearchParams();
   const initialMatch = Number(searchParams.get("match") || DEFAULT_MATCH_ID);
+  const startAtParam = Number(searchParams.get("t") || 0);
+  const autoPlayParam = searchParams.get("play") === "1";
 
   const [matchId, setMatchId] = useState<number>(initialMatch);
   const [inputId, setInputId] = useState<string>(String(initialMatch));
   const [data, setData] = useState<ReplayData | null>(null);
   const [loading, setLoading] = useState(true);
 
-  const [currentTime, setCurrentTime] = useState(0);
+  const [currentTime, setCurrentTime] = useState(startAtParam);
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState<1 | 2 | 4>(2);
   const [demInfo, setDemInfo] = useState<string>("");
@@ -66,12 +68,20 @@ function ReplayPlayerContent() {
   useEffect(() => {
     setLoading(true);
     setPlaying(false);
-    setCurrentTime(0);
+    const targetStart =
+      matchId === initialMatch && startAtParam > 0 ? startAtParam : 0;
+    setCurrentTime(targetStart);
     fetch(`/api/replay/${matchId}`)
       .then((r) => (r.ok ? r.json() : null))
-      .then((d) => setData(d))
+      .then((d) => {
+        setData(d);
+        if (d && matchId === initialMatch && autoPlayParam) {
+          setSpeed(1);
+          setPlaying(true);
+        }
+      })
       .finally(() => setLoading(false));
-  }, [matchId]);
+  }, [matchId, initialMatch, startAtParam, autoPlayParam]);
 
   useEffect(() => {
     if (!playing || !data) return;
