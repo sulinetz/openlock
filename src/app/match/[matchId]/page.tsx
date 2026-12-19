@@ -24,6 +24,7 @@ import { getHero } from "@/lib/heroes";
 import { HeroAvatar } from "@/components/HeroAvatar";
 import { ItemIcon } from "@/components/ItemIcon";
 import { RankBadge } from "@/components/RankBadge";
+import { DeadlockMinimap } from "@/components/DeadlockMinimap";
 
 interface ScoreboardRow {
   account_id: number;
@@ -162,11 +163,6 @@ function MatchDetailContent() {
     1000
   );
   const maxMin = Math.max(...analysis.timeline.map((p) => p.minute), 10);
-
-  // 2D Death Map normalization (Deadlock map coordinates approx -10500..10500)
-  const mapExtent = 10500;
-  const toMapPct = (v: number) =>
-    Math.min(95, Math.max(5, ((v + mapExtent) / (mapExtent * 2)) * 100));
 
   return (
     <div className="space-y-8 pb-14">
@@ -637,7 +633,7 @@ function MatchDetailContent() {
           </div>
         </div>
 
-        {/* 2D Death Map */}
+        {/* 2D Death Map (Official Deadlock Minimap) */}
         <div className="card p-5 space-y-3">
           <h3 className="font-bold text-stone-100 flex items-center gap-2 text-sm">
             <MapPin className="h-4 w-4 text-red-400" />
@@ -646,38 +642,18 @@ function MatchDetailContent() {
               `2D Death Map (${analysis.deaths.length})`
             )}
           </h3>
-          <div className="relative w-full h-48 rounded-xl bg-[#12100e] border border-[#2c261f] overflow-hidden">
-            {/* Simplified Deadlock 4-lane schematic */}
-            <svg viewBox="0 0 100 100" className="w-full h-full">
-              <line x1="15" y1="88" x2="15" y2="12" stroke="#2c261f" strokeWidth="1.2" />
-              <line x1="40" y1="88" x2="40" y2="12" stroke="#2c261f" strokeWidth="1.2" />
-              <line x1="60" y1="88" x2="60" y2="12" stroke="#2c261f" strokeWidth="1.2" />
-              <line x1="85" y1="88" x2="85" y2="12" stroke="#2c261f" strokeWidth="1.2" />
-              <line x1="10" y1="50" x2="90" y2="50" stroke="#3a3328" strokeDasharray="2 2" strokeWidth="0.8" />
-              <circle cx="50" cy="50" r="6" fill="none" stroke="#3a3328" strokeWidth="0.8" />
-              {analysis.deaths.map((d, idx) => {
-                const cx = toMapPct(d.x);
-                const cy = 100 - toMapPct(d.y);
-                const isEarly = d.gameTimeSec <= 600;
-                return (
-                  <g key={idx}>
-                    <circle
-                      cx={cx}
-                      cy={cy}
-                      r={isEarly ? "3.4" : "2.6"}
-                      fill={isEarly ? "#ef4444" : "#f59e0b"}
-                      stroke="#12100e"
-                      strokeWidth="0.8"
-                    >
-                      <title>
-                        Death #{idx + 1} at {d.minute}m (TTK: {d.timeToKill}s)
-                      </title>
-                    </circle>
-                  </g>
-                );
-              })}
-            </svg>
-          </div>
+          <DeadlockMinimap
+            className="w-full h-56"
+            showHeroIcons={false}
+            markers={analysis.deaths.map((d, idx) => ({
+              id: `death-${idx}`,
+              x: d.x,
+              y: d.y,
+              color: d.gameTimeSec <= 600 ? "#ef4444" : "#f59e0b",
+              size: d.gameTimeSec <= 600 ? 3.2 : 2.5,
+              title: `Death #${idx + 1} at ${d.minute}m (TTK: ${d.timeToKill}s)`,
+            }))}
+          />
           <div className="flex items-center gap-4 text-[11px] text-stone-400">
             <span className="flex items-center gap-1.5">
               <span className="h-2.5 w-2.5 rounded-full bg-red-500" />

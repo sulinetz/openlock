@@ -4,27 +4,50 @@ import {
   fetchPlayerRank,
   fetchSteamProfiles,
   normalizeSteamAccountId,
+  type ActiveMatchRow,
 } from "@/lib/deadlock-api";
+
+async function fetchActiveByAccount(
+  accountId: number
+): Promise<ActiveMatchRow | null> {
+  try {
+    const res = await fetch(
+      `https://api.deadlock-api.com/v1/matches/active?account_ids=${accountId}`,
+      { cache: "no-store" }
+    );
+    if (!res.ok) return null;
+    const data = (await res.json()) as ActiveMatchRow[];
+    return Array.isArray(data) && data.length > 0 ? data[0] : null;
+  } catch {
+    return null;
+  }
+}
 
 export async function GET(req: NextRequest) {
   const accRaw = req.nextUrl.searchParams.get("account") || "";
   const matchRaw = req.nextUrl.searchParams.get("match") || "";
   const targetAccount = accRaw ? normalizeSteamAccountId(accRaw) : null;
-  const targetMatchId = matchRaw && /^\d+$/.test(matchRaw) ? Number(matchRaw) : null;
+  const targetMatchId =
+    matchRaw && /^\d+$/.test(matchRaw) ? Number(matchRaw) : null;
 
-  const active = await fetchActiveMatches();
+  const [active, directAccountMatch] = await Promise.all([
+    fetchActiveMatches(),
+    targetAccount && !targetMatchId
+      ? fetchActiveByAccount(targetAccount)
+      : Promise.resolve(null),
+  ]);
 
   const found =
     (targetMatchId
       ? active.find((m) => m.match_id === targetMatchId)
       : null) ??
+    directAccountMatch ??
     (targetAccount
       ? active.find((m) =>
           m.players.some((p) => p.account_id === targetAccount)
         )
       : null);
 
-  // Enrich the selected live match (if found) with Steam profiles + Ranks
   let enrichedMatch = null;
   if (found) {
     const ids = found.players.map((p) => p.account_id);
@@ -54,10 +77,7 @@ export async function GET(req: NextRequest) {
 
   return NextResponse.json({
     totalActive: active.length,
-    playerInLiveMatch: Boolean(
-      targetAccount &&
-        active.some((m) => m.players.some((p) => p.account_id === targetAccount))
-    ),
+    playerInLiveMatch: Boolean(directAccountMatch),
     liveMatch: enrichedMatch,
     featuredActive: active.slice(0, 9).map((m) => ({
       matchId: m.match_id,

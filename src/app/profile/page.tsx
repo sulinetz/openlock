@@ -23,6 +23,7 @@ import type {
 import { getHero } from "@/lib/heroes";
 import { HeroAvatar } from "@/components/HeroAvatar";
 import { RankBadge } from "@/components/RankBadge";
+import { ProfileAnalyticsCharts } from "@/components/ProfileAnalyticsCharts";
 
 interface PeerRow {
   accountId: number;
@@ -200,6 +201,9 @@ function ProfileContent() {
           </div>
         </div>
       </div>
+
+      {/* Trend Charts, Match Duration WR & Tilt Detector */}
+      <ProfileAnalyticsCharts matches={data.matches} />
 
       {/* All Heroes Progress (Free!) */}
       {data.heroStats.length > 0 && (

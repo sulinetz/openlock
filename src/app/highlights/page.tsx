@@ -22,6 +22,7 @@ import type {
 import { getHero } from "@/lib/heroes";
 import { HeroAvatar } from "@/components/HeroAvatar";
 import { PlayerSearchBox } from "@/components/PlayerSearchBox";
+import { DeadlockMinimap } from "@/components/DeadlockMinimap";
 
 interface PersonalHighlightsPayload {
   accountId: number;
@@ -93,10 +94,6 @@ export default function PersonalHighlightsPage() {
       navigator.clipboard.writeText(text).catch(() => {});
     }
   };
-
-  const mapExtent = 10500;
-  const toPct = (v: number) =>
-    Math.min(92, Math.max(8, ((v + mapExtent) / (mapExtent * 2)) * 100));
 
   const moments = (data?.moments ?? []).filter(
     (m) => filter === "all" || m.kind === filter
@@ -236,10 +233,6 @@ export default function PersonalHighlightsPage() {
                 const Icon = badge.icon;
                 const myHero = getHero(m.myHeroId);
                 const jumpSec = Math.max(0, m.timeSec - 8);
-                const vx = toPct(m.x);
-                const vy = 100 - toPct(m.y);
-                const kx = m.kx !== null ? toPct(m.kx) : null;
-                const ky = m.ky !== null ? 100 - toPct(m.ky) : null;
 
                 return (
                   <div
@@ -281,55 +274,22 @@ export default function PersonalHighlightsPage() {
                         </p>
                       </div>
 
-                      {/* Mini 2D Tactical Snapshot of the Play */}
-                      <div
-                        className="w-24 h-24 shrink-0 rounded-xl bg-[#12100e] border border-[#2c261f] overflow-hidden"
-                        title="Место момента на карте"
-                      >
-                        <svg viewBox="0 0 100 100" className="w-full h-full">
-                          {[18, 40, 60, 82].map((lx) => (
-                            <line
-                              key={lx}
-                              x1={lx}
-                              y1="10"
-                              x2={lx}
-                              y2="90"
-                              stroke="#26211a"
-                              strokeWidth="2"
-                            />
-                          ))}
-                          <line
-                            x1="8"
-                            y1="50"
-                            x2="92"
-                            y2="50"
-                            stroke="#332c23"
-                            strokeDasharray="3 3"
-                            strokeWidth="1.2"
-                          />
-                          {kx !== null && ky !== null && (
-                            <>
-                              <line
-                                x1={kx}
-                                y1={ky}
-                                x2={vx}
-                                y2={vy}
-                                stroke="#f59e0b"
-                                strokeWidth="2"
-                              />
-                              <circle cx={kx} cy={ky} r="4.5" fill="#34d399" />
-                            </>
-                          )}
-                          <circle
-                            cx={vx}
-                            cy={vy}
-                            r="5.5"
-                            fill="#ef4444"
-                            stroke="#12100e"
-                            strokeWidth="1.5"
-                          />
-                        </svg>
-                      </div>
+                      {/* Mini Official Deadlock Map Snapshot of the Play */}
+                      <DeadlockMinimap
+                        className="w-24 h-24 shrink-0"
+                        showHeroIcons={false}
+                        markers={[
+                          {
+                            id: m.id,
+                            x: m.x,
+                            y: m.y,
+                            kx: m.kx,
+                            ky: m.ky,
+                            color: "#ef4444",
+                            size: 5.5,
+                          },
+                        ]}
+                      />
                     </div>
 
                     {/* Actions Footer */}

@@ -15,6 +15,7 @@ import {
 import { useApp } from "@/lib/app-context";
 import { getHero } from "@/lib/heroes";
 import { HeroAvatar } from "@/components/HeroAvatar";
+import { DeadlockMinimap } from "@/components/DeadlockMinimap";
 
 interface ReplayEvent {
   timeSec: number;
@@ -126,10 +127,6 @@ function ReplayPlayerContent() {
       );
     }
   };
-
-  const mapExtent = 10500;
-  const toPct = (v: number) =>
-    Math.min(95, Math.max(5, ((v + mapExtent) / (mapExtent * 2)) * 100));
 
   // Events visible in the rolling 90-second window + cumulative kills
   const activeEvents = (data?.events ?? []).filter(
@@ -257,79 +254,25 @@ function ReplayPlayerContent() {
             </div>
           </div>
 
-          {/* 2D Map + Live Killfeed */}
+          {/* 2D Official Deadlock Map + Live Killfeed */}
           <div className="grid lg:grid-cols-3 gap-4">
             <div className="lg:col-span-2 card p-4">
-              <div className="relative w-full aspect-[16/10] rounded-xl bg-[#12100e] border border-[#2c261f] overflow-hidden">
-                <svg viewBox="0 0 100 100" className="w-full h-full">
-                  {/* 4 Lanes + River */}
-                  {[16, 38, 62, 84].map((lx) => (
-                    <line
-                      key={lx}
-                      x1={lx}
-                      y1="8"
-                      x2={lx}
-                      y2="92"
-                      stroke="#2a241d"
-                      strokeWidth="1.4"
-                    />
-                  ))}
-                  <line
-                    x1="6"
-                    y1="50"
-                    x2="94"
-                    y2="50"
-                    stroke="#3a3328"
-                    strokeDasharray="2 2"
-                    strokeWidth="0.8"
-                  />
-                  <circle
-                    cx="50"
-                    cy="50"
-                    r="7"
-                    fill="none"
-                    stroke="#3a3328"
-                    strokeWidth="0.8"
-                  />
-
-                  {/* Active Fight Vectors & Kill Markers */}
-                  {activeEvents.map((ev, idx) => {
-                    const vx = toPct(ev.x);
-                    const vy = 100 - toPct(ev.y);
-                    const kx = ev.kx !== null ? toPct(ev.kx) : null;
-                    const ky = ev.ky !== null ? 100 - toPct(ev.ky) : null;
-                    const age = Math.max(0.25, 1 - (currentTime - ev.timeSec) / 120);
-                    return (
-                      <g key={`${ev.timeSec}-${idx}`} opacity={age}>
-                        {kx !== null && ky !== null && (
-                          <line
-                            x1={kx}
-                            y1={ky}
-                            x2={vx}
-                            y2={vy}
-                            stroke={ev.victimTeam === 0 ? "#38bdf8" : "#f59e0b"}
-                            strokeWidth="0.7"
-                            strokeDasharray="1.5 1"
-                          />
-                        )}
-                        <circle
-                          cx={vx}
-                          cy={vy}
-                          r="2.8"
-                          fill={ev.victimTeam === 0 ? "#f59e0b" : "#38bdf8"}
-                          stroke="#12100e"
-                          strokeWidth="0.7"
-                        >
-                          <title>
-                            {formatClock(ev.timeSec)}: {ev.killerName || "Enemy"} →{" "}
-                            {ev.victimName}
-                          </title>
-                        </circle>
-                      </g>
-                    );
-                  })}
-                </svg>
-              </div>
+              <DeadlockMinimap
+                className="w-full h-[380px]"
+                showHeroIcons={true}
+                markers={activeEvents.map((ev, idx) => ({
+                  id: `ev-${ev.timeSec}-${idx}`,
+                  x: ev.x,
+                  y: ev.y,
+                  kx: ev.kx,
+                  ky: ev.ky,
+                  heroId: ev.victimHeroId,
+                  color: ev.victimTeam === 0 ? "#f59e0b" : "#38bdf8",
+                  size: 4.2,
+                  opacity: Math.max(0.3, 1 - (currentTime - ev.timeSec) / 120),
+                  title: `${formatClock(ev.timeSec)}: ${ev.killerName || "Enemy"} → ${ev.victimName}`,
+                }))}
+              />
             </div>
 
             {/* Live Killfeed up to currentTime */}

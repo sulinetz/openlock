@@ -131,12 +131,30 @@ export default function LiveMatchScannerPage() {
 
           <div className="grid lg:grid-cols-2 gap-4">
             {[
-              { title: "Amber Hand", list: team0, accent: "text-amber-300" },
-              { title: "Sapphire Flame", list: team1, accent: "text-sky-300" },
+              {
+                title: "Amber Hand",
+                list: team0,
+                enemyIds: team1.map((p) => p.heroId),
+                accent: "text-amber-300",
+              },
+              {
+                title: "Sapphire Flame",
+                list: team1,
+                enemyIds: team0.map((p) => p.heroId),
+                accent: "text-sky-300",
+              },
             ].map((side) => (
               <div key={side.title} className="card p-5 space-y-3">
-                <div className={`font-bold text-sm ${side.accent}`}>
-                  {side.title}
+                <div className="flex items-center justify-between gap-2">
+                  <div className={`font-bold text-sm ${side.accent}`}>
+                    {side.title}
+                  </div>
+                  <Link
+                    href={`/counter-builder?enemies=${side.enemyIds.join(",")}`}
+                    className="text-[11px] font-semibold text-amber-400 hover:text-amber-300"
+                  >
+                    {t("Контр-закупка против врагов →", "Counter Enemy Team →")}
+                  </Link>
                 </div>
                 <div className="space-y-2">
                   {side.list.map((p) => {
@@ -168,14 +186,30 @@ export default function LiveMatchScannerPage() {
           </div>
         </section>
       ) : (
-        <div className="card p-5 flex items-center gap-3 text-sm text-stone-300">
-          <ShieldAlert className="h-5 w-5 text-amber-400 shrink-0" />
-          <span>
-            {t(
-              `Игрок #${targetAccount} сейчас не находится в активном публичном матче. Выбери любое из живых лобби ниже для разведки!`,
-              `Player #${targetAccount} is not in a tracked live match right now. Pick any active lobby below to scout!`
-            )}
-          </span>
+        <div className="card p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-sm text-stone-300">
+          <div className="flex items-start gap-3">
+            <ShieldAlert className="h-5 w-5 text-amber-400 shrink-0 mt-0.5" />
+            <div className="space-y-1">
+              <div className="font-semibold text-stone-100">
+                {t(
+                  `Матч игрока #${targetAccount} сейчас не найден в публичном Live-потоке Valve`,
+                  `No public Valve Watch-tab match found for player #${targetAccount} right now`
+                )}
+              </div>
+              <p className="text-xs text-stone-400 leading-relaxed">
+                {t(
+                  "Valve отдаёт в открытый Live-поток (вкладка Watch) в основном топ-200 хай-MMR матчей. Обычные катки Valve скрывает до конца игры — но ты можешь в 1 клик собрать идеальную контр-закупку против пика врага в Калькуляторе контр-пика!",
+                  "Valve's Watch-tab API only broadcasts the top ~200 high-MMR lobbies live. Casual/mid-MMR games stay hidden until finished — use the Counter-Builder to counter your enemy draft right now!"
+                )}
+              </p>
+            </div>
+          </div>
+          <Link
+            href="/counter-builder"
+            className="rounded-xl bg-amber-500 hover:bg-amber-400 text-stone-950 font-bold px-4 py-2.5 text-xs shrink-0 text-center"
+          >
+            {t("Открыть Контр-пик →", "Open Counter-Builder →")}
+          </Link>
         </div>
       )}
 
