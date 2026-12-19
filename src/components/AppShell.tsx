@@ -11,10 +11,12 @@ import {
   Compass,
   Crosshair,
   Download,
+  Film,
   Flame,
   LogIn,
   LogOut,
   Menu,
+  MessageSquarePlus,
   Search,
   Sparkles,
   UserCheck,
@@ -40,9 +42,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     { href: "/style", label: t("Стиль игры", "Play Style"), icon: Compass },
     { href: "/builds", label: t("Билды героев", "Hero Builds"), icon: BookOpen },
     { href: "/tier-list", label: t("Тир-лист", "Tier List"), icon: BarChart3 },
+    { href: "/highlights", label: t("Хайлайты", "Highlights"), icon: Film },
     { href: "/friends", label: t("Друзья", "Friends"), icon: Users },
     { href: "/teammates", label: t("Тиммейты (LFG)", "Teammates"), icon: UserCheck },
     { href: "/uploader", label: t("Аплоадер (0 ₽)", "Free Uploader"), icon: Download },
+    { href: "/feedback", label: t("Обращения", "Feedback"), icon: MessageSquarePlus },
   ];
 
   const handleQuickLookup = (e: React.FormEvent) => {

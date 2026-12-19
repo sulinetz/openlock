@@ -1,13 +1,21 @@
 import Link from "next/link";
-import { ArrowLeft, Clock, Heart, TrendingUp } from "lucide-react";
+import { ArrowLeft, Clock, Heart, Shield, Swords, TrendingUp } from "lucide-react";
 import {
   fetchHeroBuilds,
+  fetchHeroCounters,
   fetchHeroStats,
   fetchItemStats,
+  fetchUpgradeItems,
 } from "@/lib/deadlock-api";
 import { getHero } from "@/lib/heroes";
 import { HeroAvatar } from "@/components/HeroAvatar";
 import { CopyBuildIdButton } from "@/components/CopyBuildIdButton";
+
+const SLOT_STYLE: Record<string, string> = {
+  weapon: "bg-orange-500/15 text-orange-300 border-orange-500/35",
+  vitality: "bg-emerald-500/15 text-emerald-300 border-emerald-500/35",
+  spirit: "bg-purple-500/15 text-purple-300 border-purple-500/35",
+};
 
 export default async function HeroBuildDetailPage({
   params,
@@ -18,21 +26,47 @@ export default async function HeroBuildDetailPage({
   const heroId = Number(raw);
   const hero = getHero(heroId);
 
-  const [builds, itemStats, allStats] = await Promise.all([
-    fetchHeroBuilds(heroId, 6),
-    fetchItemStats(heroId, 80),
-    fetchHeroStats(80).catch(() => []),
-  ]);
+  const [builds, itemStats, allStats, itemCatalog, allCounters] =
+    await Promise.all([
+      fetchHeroBuilds(heroId, 6),
+      fetchItemStats(heroId, 80),
+      fetchHeroStats(80).catch(() => []),
+      fetchUpgradeItems(),
+      fetchHeroCounters(80),
+    ]);
 
   const bench = allStats.find((s) => s.hero_id === heroId);
-  const wr = bench ? ((bench.wins / Math.max(bench.matches, 1)) * 100).toFixed(1) : "—";
-  const avgSouls = bench ? Math.round(bench.total_net_worth / Math.max(bench.matches, 1)) : 0;
-  const avgDeaths = bench ? (bench.total_deaths / Math.max(bench.matches, 1)).toFixed(1) : "—";
+  const wr = bench
+    ? ((bench.wins / Math.max(bench.matches, 1)) * 100).toFixed(1)
+    : "—";
+  const avgSouls = bench
+    ? Math.round(bench.total_net_worth / Math.max(bench.matches, 1))
+    : 0;
+  const avgDeaths = bench
+    ? (bench.total_deaths / Math.max(bench.matches, 1)).toFixed(1)
+    : "—";
 
   const topItems = [...itemStats]
     .filter((i) => i.matches >= 1000 && i.avg_buy_time_s > 60)
     .sort((a, b) => a.avg_buy_time_s - b.avg_buy_time_s)
-    .slice(0, 18);
+    .slice(0, 20);
+
+  // Matchups for this hero (min 400 matches)
+  const heroMatchups = allCounters
+    .filter((c) => c.hero_id === heroId && c.matches_played >= 400)
+    .map((c) => ({
+      enemyId: c.enemy_hero_id,
+      enemy: getHero(c.enemy_hero_id),
+      wr: (c.wins / Math.max(c.matches_played, 1)) * 100,
+      matches: c.matches_played,
+    }));
+
+  const strongestAgainst = [...heroMatchups]
+    .sort((a, b) => b.wr - a.wr)
+    .slice(0, 5);
+  const counteredBy = [...heroMatchups]
+    .sort((a, b) => a.wr - b.wr)
+    .slice(0, 5);
 
   return (
     <div className="space-y-8 pb-12">
@@ -75,6 +109,73 @@ export default async function HeroBuildDetailPage({
           </div>
         </div>
       </div>
+
+      {/* Matchups & Counters */}
+      {(strongestAgainst.length > 0 || counteredBy.length > 0) && (
+        <section className="grid md:grid-cols-2 gap-4">
+          <div className="card p-5 space-y-3">
+            <h2 className="font-bold text-sm text-emerald-300 flex items-center gap-2">
+              <Swords className="h-4 w-4" />
+              Силён против / Strong Against (Oracle+)
+            </h2>
+            <div className="space-y-2">
+              {strongestAgainst.map((m) => (
+                <Link
+                  key={m.enemyId}
+                  href={`/builds/${m.enemyId}`}
+                  className="flex items-center justify-between rounded-lg bg-[#12100e] border border-[#2a241d] hover:border-emerald-500/40 px-3 py-2 text-xs transition-colors"
+                >
+                  <div className="flex items-center gap-2.5">
+                    <HeroAvatar heroId={m.enemyId} size="sm" />
+                    <span className="font-semibold text-stone-100">
+                      {m.enemy.name}
+                    </span>
+                  </div>
+                  <div className="text-right">
+                    <span className="font-bold text-emerald-400">
+                      {m.wr.toFixed(1)}%
+                    </span>
+                    <span className="text-stone-500 ml-2">
+                      ({m.matches})
+                    </span>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          </div>
+
+          <div className="card p-5 space-y-3">
+            <h2 className="font-bold text-sm text-red-400 flex items-center gap-2">
+              <Shield className="h-4 w-4" />
+              Сложные матчапы / Hardest Counters (Oracle+)
+            </h2>
+            <div className="space-y-2">
+              {counteredBy.map((m) => (
+                <Link
+                  key={m.enemyId}
+                  href={`/builds/${m.enemyId}`}
+                  className="flex items-center justify-between rounded-lg bg-[#12100e] border border-[#2a241d] hover:border-red-500/40 px-3 py-2 text-xs transition-colors"
+                >
+                  <div className="flex items-center gap-2.5">
+                    <HeroAvatar heroId={m.enemyId} size="sm" />
+                    <span className="font-semibold text-stone-100">
+                      {m.enemy.name}
+                    </span>
+                  </div>
+                  <div className="text-right">
+                    <span className="font-bold text-red-400">
+                      {m.wr.toFixed(1)}%
+                    </span>
+                    <span className="text-stone-500 ml-2">
+                      ({m.matches})
+                    </span>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* Top In-Game Public Builds */}
       <section className="space-y-4">
@@ -124,21 +225,22 @@ export default async function HeroBuildDetailPage({
         )}
       </section>
 
-      {/* Oracle+ Item Purchase Timings */}
+      {/* Oracle+ Item Purchase Timings with Real Item Names */}
       <section className="space-y-4">
         <div>
           <h2 className="text-xl font-bold text-stone-100">
-            Тайминги закупки предметов (Oracle+) / Item Purchase Timings
+            Порядок и тайминги закупки (Oracle+) / Item Purchase Order
           </h2>
           <p className="text-sm text-stone-400">
-            Среднее время покупки и винрейт популярных слотов на {hero.name}
+            Названия предметов, категория, среднее время покупки и винрейт на {hero.name}
           </p>
         </div>
         <div className="card overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead>
               <tr className="border-b border-[#322c23] text-xs uppercase text-stone-400">
-                <th className="py-3 px-4">Item ID</th>
+                <th className="py-3 px-4">Item</th>
+                <th className="py-3 px-4">Slot</th>
                 <th className="py-3 px-4">Avg Buy Time</th>
                 <th className="py-3 px-4">Winrate</th>
                 <th className="py-3 px-4">Matches</th>
@@ -146,6 +248,11 @@ export default async function HeroBuildDetailPage({
             </thead>
             <tbody className="divide-y divide-[#28231c]">
               {topItems.map((item) => {
+                const meta = itemCatalog[item.item_id];
+                const slot = (meta?.item_slot_type || "").toLowerCase();
+                const slotCls =
+                  SLOT_STYLE[slot] ||
+                  "bg-stone-500/15 text-stone-300 border-stone-500/30";
                 const itemWr = (item.wins / Math.max(item.matches, 1)) * 100;
                 const mins = Math.floor(item.avg_buy_time_s / 60);
                 const secs = Math.round(item.avg_buy_time_s % 60)
@@ -153,8 +260,15 @@ export default async function HeroBuildDetailPage({
                   .padStart(2, "0");
                 return (
                   <tr key={item.item_id} className="hover:bg-white/[0.03]">
-                    <td className="py-3 px-4 font-mono text-stone-200">
-                      #{item.item_id}
+                    <td className="py-3 px-4 font-semibold text-stone-100">
+                      {meta?.name || `Item #${item.item_id}`}
+                    </td>
+                    <td className="py-3 px-4">
+                      <span
+                        className={`text-[11px] font-semibold uppercase px-2 py-0.5 rounded border ${slotCls}`}
+                      >
+                        {slot || "upgrade"}
+                      </span>
                     </td>
                     <td className="py-3 px-4 text-amber-300 font-medium">
                       <span className="inline-flex items-center gap-1.5">

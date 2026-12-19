@@ -4,6 +4,7 @@ import type {
   MatchMetadataPlayer,
   MatchMetadataResponse,
   PlayerMatchSummary,
+  UpgradeItemAsset,
 } from "./deadlock-api";
 import { getHero } from "./heroes";
 
@@ -69,7 +70,8 @@ export function analyzeMatch(
   metadata: MatchMetadataResponse,
   accountId: number,
   oracleBenchmarks: HeroStatRow[],
-  heroItemStats: ItemStatRow[] = []
+  heroItemStats: ItemStatRow[] = [],
+  itemCatalog: Record<number, UpgradeItemAsset> = {}
 ): MatchAnalysisResult | null {
   const { match_info } = metadata;
   const player: MatchMetadataPlayer | undefined =
@@ -313,6 +315,7 @@ export function analyzeMatch(
 
     if (worstItemId > 0) {
       const delayMin = Math.round(worstDelaySec / 60);
+      const itemName = itemCatalog[worstItemId]?.name || `Item #${worstItemId}`;
       const itemLight: TrafficLight =
         delayMin <= 3 ? "green" : delayMin <= 7 ? "yellow" : "red";
       findings.push({
@@ -322,19 +325,19 @@ export function analyzeMatch(
         titleRu:
           itemLight === "green"
             ? "Своевременные тайминги закупки"
-            : `Поздний тайминг ключевого предмета (+${delayMin} мин)`,
+            : `${itemName}: куплен на ${delayMin} мин позже`,
         titleEn:
           itemLight === "green"
             ? "On-time item spikes"
-            : `Delayed key item timing (+${delayMin} min late)`,
+            : `${itemName}: bought ${delayMin} min late`,
         summaryRu:
           itemLight === "green"
             ? "Ключевые предметы куплены вовремя относительно игроков Oracle+."
-            : `Предмет #${worstItemId} куплен на ${Math.round(playerBuyTime / 60)}-й мин (эталон Oracle+: ${Math.round(benchBuyTime / 60)}-я мин). Поздний слот тормозит ваш пик силы.`,
+            : `${itemName} куплен на ${Math.round(playerBuyTime / 60)}-й мин (эталон Oracle+: ${Math.round(benchBuyTime / 60)}-я мин). Поздний слот тормозит ваш пик силы.`,
         summaryEn:
           itemLight === "green"
             ? "Core items were purchased on schedule compared to Oracle+ players."
-            : `Item #${worstItemId} bought at ${Math.round(playerBuyTime / 60)}m vs ${Math.round(benchBuyTime / 60)}m Oracle+ average.`,
+            : `${itemName} bought at ${Math.round(playerBuyTime / 60)}m vs ${Math.round(benchBuyTime / 60)}m Oracle+ average.`,
         playerValue: `${Math.round(playerBuyTime / 60)} мин`,
         benchmarkValue: `${Math.round(benchBuyTime / 60)} мин`,
         impactScore: itemLight === "red" ? 85 : itemLight === "yellow" ? 48 : 5,

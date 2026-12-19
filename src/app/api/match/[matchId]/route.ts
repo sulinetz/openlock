@@ -4,6 +4,7 @@ import {
   fetchHeroStats,
   fetchItemStats,
   fetchMatchMetadata,
+  fetchUpgradeItems,
 } from "@/lib/deadlock-api";
 
 export async function GET(
@@ -37,12 +38,16 @@ export async function GET(
         (p) => p.account_id === requestedAccountId
       ) ?? metadata.match_info.players[0];
 
-    const heroItemStats = await fetchItemStats(targetPlayer.hero_id, 80);
+    const [heroItemStats, itemCatalog] = await Promise.all([
+      fetchItemStats(targetPlayer.hero_id, 80),
+      fetchUpgradeItems(),
+    ]);
     const analysis = analyzeMatch(
       metadata,
       targetPlayer.account_id,
       oracleBenchmarks,
-      heroItemStats
+      heroItemStats,
+      itemCatalog
     );
 
     const scoreboard = metadata.match_info.players.map((p) => {

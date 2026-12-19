@@ -252,5 +252,75 @@ export async function fetchMatchMetadata(
   return res.json();
 }
 
+export interface UpgradeItemAsset {
+  id: number;
+  name: string;
+  class_name: string;
+  item_slot_type?: "weapon" | "vitality" | "spirit" | string;
+  item_tier?: number;
+  cost?: number;
+}
+
+export async function fetchUpgradeItems(): Promise<Record<number, UpgradeItemAsset>> {
+  try {
+    const res = await fetch(`${API_BASE}/v1/assets/items/by-type/upgrade`, {
+      next: { revalidate: 86400 },
+    });
+    if (!res.ok) return {};
+    const list = (await res.json()) as UpgradeItemAsset[];
+    const map: Record<number, UpgradeItemAsset> = {};
+    for (const item of list) {
+      if (item && typeof item.id === "number") {
+        map[item.id] = item;
+      }
+    }
+    return map;
+  } catch {
+    return {};
+  }
+}
+
+export interface HeroCounterRow {
+  hero_id: number;
+  enemy_hero_id: number;
+  wins: number;
+  matches_played: number;
+}
+
+export async function fetchHeroCounters(minBadge = 80): Promise<HeroCounterRow[]> {
+  try {
+    const res = await fetch(
+      `${API_BASE}/v1/analytics/hero-counter-stats?min_average_badge=${minBadge}`,
+      { next: { revalidate: 3600 } }
+    );
+    if (!res.ok) return [];
+    const data = await res.json();
+    return Array.isArray(data) ? data : [];
+  } catch {
+    return [];
+  }
+}
+
+export interface RecentMatchRow {
+  match_id: number;
+  start_time: number;
+  duration_s: number;
+  average_badge?: number | null;
+  players?: Array<{ account_id: number }>;
+}
+
+export async function fetchRecentlyFetchedMatches(): Promise<RecentMatchRow[]> {
+  try {
+    const res = await fetch(`${API_BASE}/v1/matches/recently-fetched`, {
+      next: { revalidate: 120 },
+    });
+    if (!res.ok) return [];
+    const data = await res.json();
+    return Array.isArray(data) ? data : [];
+  } catch {
+    return [];
+  }
+}
+
 // Well-known public Deadlock account with rich stored match history for 1-click Demo
 export const DEMO_ACCOUNT_ID = 29436163;
